@@ -1,0 +1,114 @@
+:root {
+  /* ========================================
+     PRINTFLOW BRAND COLORS
+     ======================================== */
+
+  --brand-ink: #18211f;
+  --brand-orange: #e96532;
+  --brand-paper: #f7f7f2;
+  --brand-white: #ffffff;
+  --brand-green: #267d68;
+  --brand-slate: #78837f;
+
+  /* ========================================
+     APPLICATION SURFACES
+     ======================================== */
+
+  --background: var(--brand-paper);
+  --foreground: var(--brand-ink);
+
+  --card: var(--brand-white);
+  --card-foreground: var(--brand-ink);
+
+  --popover: var(--brand-white);
+  --popover-foreground: var(--brand-ink);
+
+  /* ========================================
+     INTERACTIVE ELEMENTS
+     ======================================== */
+
+  --primary: var(--brand-orange);
+  --primary-foreground: var(--brand-ink);
+
+  --secondary: #e9ede8;
+  --secondary-foreground: var(--brand-ink);
+
+  --muted: #eef0eb;
+  --muted-foreground: #59645f;
+
+  --accent: #fce9df;
+  --accent-foreground: var(--brand-ink);
+
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  --border: #e0e5df;
+  --input: #e0e5df;
+  --ring: var(--brand-orange);
+
+  /* ========================================
+     SEMANTIC STATUS COLORS
+     ======================================== */
+
+  --success: #267d68;
+  --success-background: #e4f2ec;
+
+  --warning: #b45309;
+  --warning-background: #fff3db;
+
+  --info: #2563eb;
+  --info-background: #e8efff;
+
+  --error: #b91c1c;
+  --error-background: #feecec;
+
+  /* ========================================
+     SIDEBAR
+     ======================================== */
+
+  --sidebar: var(--brand-ink);
+  --sidebar-foreground: #e8ede9;
+
+  --sidebar-primary: var(--brand-orange);
+  --sidebar-primary-foreground: var(--brand-ink);
+
+  --sidebar-accent: #293631;
+  --sidebar-accent-foreground: #ffffff;
+
+  --sidebar-border: #34413c;
+  --sidebar-ring: var(--brand-orange);
+
+  /* ========================================
+     CHART COLORS
+     ======================================== */
+
+  --chart-1: #e96532;
+  --chart-2: #267d68;
+  --chart-3: #527fa3;
+  --chart-4: #c49a46;
+  --chart-5: #78837f;
+
+  /* ========================================
+     TYPOGRAPHY
+     ======================================== */
+
+  --type-heading: "Plus Jakarta Sans Variable", sans-serif;
+  --type-body: "Inter Variable", sans-serif;
+
+  /* ========================================
+     LAYOUT
+     ======================================== */
+
+  --radius: 0.625rem;
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 72px;
+  --header-height: 64px;
+
+  /* ========================================
+     SHADOWS
+     ======================================== */
+
+  --elevation-sm: 0 1px 2px rgb(24 33 31 / 4%);
+  --elevation-md: 0 4px 12px rgb(24 33 31 / 6%);
+  --elevation-lg: 0 12px 32px rgb(24 33 31 / 10%);
+}
