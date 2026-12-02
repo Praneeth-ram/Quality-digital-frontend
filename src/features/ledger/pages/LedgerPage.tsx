@@ -1,0 +1,231 @@
+import { useMemo, useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import { Download, Plus } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Badge } from '@/components/ui/badge'
+
+import { useAuthStore } from '@/stores/authStore'
+import { useCustomerStore } from '@/stores/customerStore'
+import { useLedgerStore } from '@/stores/ledgerStore'
+import { useFinanceStore } from '@/stores/financeStore'
+import { useActivityStore } from '@/stores/activityStore'
+import { formatCurrency, formatDate } from '@/lib/formatters'
+import type { LedgerEntry } from '@/features/ledger/types/ledgertypes'
+
+export default function LedgerPage() {
+  const user = useAuthStore((state) => state.user)
+  const customers = useCustomerStore((state) => state.customers)
+  const manualEntries = useLedgerStore((state) => state.manualEntries)
+  const addManualEntry = useLedgerStore((state) => state.addManualEntry)
+  const record = useActivityStore((state) => state.record)
+  const invoices = useFinanceStore((state) => state.invoices)
+  const payments = useFinanceStore((state) => state.payments)
+
+  const [customerId, setCustomerId] = useState('all')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({
+    customerId: '',
+    type: 'manual_debit' as 'manual_debit' | 'manual_credit',
+    amount: '',
+    description: '',
+    entryDate: new Date().toISOString().slice(0, 10),
+  })
+  const [error, setError] = useState('')
+
+  const entries = useMemo<LedgerEntry[]>(() => {
+    const automatic: LedgerEntry[] = []
+    for (const invoice of invoices) {
+      if (invoice.status !== 'issued') continue
+      automatic.push({
+        id: `invoice-${invoice.id}`,
+        sourceId: invoice.id,
+        customerId: invoice.customerId,
+        type: 'invoice',
+        amount: invoice.totalAmount,
+        description: `Issued ${invoice.billingType === 'periodic' ? 'periodic ' : ''}invoice ${invoice.invoiceNumber}`,
+        entryDate: invoice.issuedAt ?? invoice.createdAt,
+        createdBy: invoice.issuedBy ?? invoice.createdBy,
+        isAutomatic: true,
+      })
+    }
+    for (const payment of payments) {
+      automatic.push({
+        id: `payment-${payment.id}`,
+        sourceId: payment.id,
+        customerId: payment.customerId,
+        type: 'payment',
+        amount: payment.amount,
+        description: `Payment ${payment.reference ?? payment.id}`,
+        entryDate: payment.receivedAt,
+        createdBy: 'USR-001',
+        isAutomatic: true,
+      })
+    }
+    return [...manualEntries, ...automatic].sort(
+      (a, b) => new Date(b.entryDate).getTime() - new Date(a.entryDate).getTime(),
+    )
+  }, [manualEntries, invoices, payments])
+
+  const filtered = useMemo(() => entries.filter((entry) => {
+    if (customerId !== 'all' && entry.customerId !== customerId) return false
+    if (from && entry.entryDate.slice(0, 10) < from) return false
+    if (to && entry.entryDate.slice(0, 10) > to) return false
+    return true
+  }), [entries, customerId, from, to])
+
+  const balances = useMemo(() => customers.map((customer) => {
+    const customerEntries = entries.filter((entry) => entry.customerId === customer.id)
+    const balance = customerEntries.reduce((sum, entry) => {
+      if (entry.type === 'invoice' || entry.type === 'manual_debit') return sum + entry.amount
+      return sum - entry.amount
+    }, 0)
+    return { customer, balance }
+  }).filter((item) => item.balance !== 0), [customers, entries])
+
+  if (!user) return <Navigate to="/login" replace />
+  if (user.role !== 'super_admin') return <Navigate to="/unauthorized" replace />
+
+  function submitManualEntry() {
+    setError('')
+    try {
+      const amount = Number(form.amount)
+      if (!Number.isInteger(amount)) throw new Error('Enter a whole amount.')
+      const entry = addManualEntry(
+        form.customerId,
+        form.type,
+        amount,
+        form.description,
+        form.entryDate,
+      )
+      record(
+        form.type === 'manual_debit' ? 'Manual debit added' : 'Manual credit added',
+        'ledger',
+        entry.id,
+        undefined,
+        `${amount} paise`,
+        true,
+      )
+      setOpen(false)
+      setForm({
+        customerId: '',
+        type: 'manual_debit',
+        amount: '',
+        description: '',
+        entryDate: new Date().toISOString().slice(0, 10),
+      })
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Unable to add ledger entry.')
+    }
+  }
+
+  function exportCsv() {
+    const rows = [
+      ['Date', 'Customer', 'Type', 'Description', 'Amount', 'Automatic'],
+      ...filtered.map((entry) => [
+        entry.entryDate,
+        customers.find((customer) => customer.id === entry.customerId)?.name ?? entry.customerId,
+        entry.type,
+        entry.description,
+        String(entry.amount),
+        String(entry.isAutomatic),
+      ]),
+    ]
+    const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'customer-ledger.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Financial accounts</p>
+          <h1 className="mt-1 font-heading text-2xl font-bold">Business Ledger</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
+          <Button onClick={() => setOpen(true)}><Plus className="size-4" /> Manual entry</Button>
+        </div>
+      </header>
+
+      <div className="grid gap-3 md:grid-cols-4">
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Customer accounts</p><p className="mt-2 text-2xl font-bold">{balances.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Outstanding</p><p className="mt-2 text-2xl font-bold">{formatCurrency(balances.reduce((sum, item) => sum + Math.max(0, item.balance), 0))}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Transactions</p><p className="mt-2 text-2xl font-bold">{entries.length}</p></CardContent></Card>
+        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Issued invoices</p><p className="mt-2 text-2xl font-bold">{invoices.filter((invoice) => invoice.status === 'issued').length}</p></CardContent></Card>
+      </div>
+
+      <Card>
+        <CardHeader><CardTitle>Running balances</CardTitle></CardHeader>
+        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {balances.map(({ customer, balance }) => (
+            <button key={customer.id} className="flex items-center justify-between rounded-lg border p-3 text-left hover:bg-muted" onClick={() => setCustomerId(customer.id)}>
+              <span><span className="block font-medium">{customer.name}</span><span className="text-xs text-muted-foreground">Customer statement</span></span>
+              <span className="font-semibold">{formatCurrency(balance)}</span>
+            </button>
+          ))}
+          {balances.length === 0 && <p className="text-sm text-muted-foreground">No outstanding customer balances.</p>}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-end justify-between gap-3">
+          <CardTitle>Transaction history</CardTitle>
+          <div className="flex flex-wrap gap-2">
+            <select className="h-8 rounded-lg border bg-background px-2 text-sm" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
+              <option value="all">All customers</option>
+              {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
+            </select>
+            <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-36" />
+            <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-36" />
+          </div>
+        </CardHeader>
+        <CardContent className="px-0">
+          <Table>
+            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {filtered.map((entry) => (
+                <TableRow key={entry.id}>
+                  <TableCell>{formatDate(entry.entryDate)}</TableCell>
+                  <TableCell>{customers.find((customer) => customer.id === entry.customerId)?.name ?? entry.customerId}</TableCell>
+                  <TableCell><Badge variant="outline">{entry.type.replace('_', ' ')}</Badge></TableCell>
+                  <TableCell>{entry.description}{entry.isAutomatic && <Badge variant="secondary" className="ml-2">Automatic</Badge>}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(entry.type === 'payment' || entry.type === 'manual_credit' ? -entry.amount : entry.amount)}</TableCell>
+                </TableRow>
+              ))}
+              {filtered.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No ledger entries match the filters.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Manual ledger entry</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            {error && <p className="rounded-md bg-error-background p-2 text-sm text-error">{error}</p>}
+            <div className="space-y-1"><Label>Customer</Label><select className="h-9 w-full rounded-lg border bg-background px-3 text-sm" value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })}><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></div>
+            <div className="space-y-1"><Label>Entry type</Label><select className="h-9 w-full rounded-lg border bg-background px-3 text-sm" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as 'manual_debit' | 'manual_credit' })}><option value="manual_debit">Debit</option><option value="manual_credit">Credit</option></select></div>
+            <div className="space-y-1"><Label>Amount (paise)</Label><Input type="number" min="1" step="1" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></div>
+            <div className="space-y-1"><Label>Date</Label><Input type="date" value={form.entryDate} onChange={(event) => setForm({ ...form, entryDate: event.target.value })} /></div>
+            <div className="space-y-1"><Label>Description</Label><Textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></div>
+            <div className="flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button onClick={submitManualEntry}>Add entry</Button></div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

@@ -1,0 +1,96 @@
+import {
+  Wallet,
+  ArrowDownLeft,
+  CalendarDays,
+  CircleDollarSign,
+  ReceiptText,
+} from 'lucide-react'
+
+import { formatCurrency } from '@/lib/formatters'
+
+import type {
+  PaymentMetrics,
+} from '../utils/paymentMetrics'
+
+export default function PaymentsOverview({
+  metrics,
+}: {
+  metrics: PaymentMetrics
+}) {
+  const cards = [
+    {
+      label: 'Total received',
+      value: metrics.totalReceived,
+      description: 'All recorded payments',
+      icon: Wallet,
+      color: 'text-[#267d68]',
+      background: 'bg-[#e4f2ec]',
+    },
+    {
+      label: 'Received today',
+      value: metrics.receivedToday,
+      description: 'Today’s payment receipts',
+      icon: ArrowDownLeft,
+      color: 'text-[#267d68]',
+      background: 'bg-[#e4f2ec]',
+    },
+    {
+      label: 'This month',
+      value: metrics.receivedThisMonth,
+      description: 'Current month receipts',
+      icon: CalendarDays,
+      color: 'text-[#2563eb]',
+      background: 'bg-[#e8efff]',
+    },
+    {
+      label: 'Outstanding dues',
+      value: metrics.outstanding,
+      description:
+        `${metrics.outstandingInvoiceCount} unpaid or partially paid invoices`,
+      icon: CircleDollarSign,
+      color: 'text-[#b45309]',
+      background: 'bg-[#fff3db]',
+    },
+    {
+      label: 'Unallocated receipts',
+      value: metrics.unallocated,
+      description: 'Available customer payment credits',
+      icon: ReceiptText,
+      color: 'text-[#e96532]',
+      background: 'bg-[#fff0e8]',
+    },
+  ]
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      {cards.map((card) => {
+        const Icon = card.icon
+
+        return (
+          <section
+            key={card.label}
+            className="rounded-xl border bg-card p-4 shadow-sm"
+          >
+            <div
+              className={`mb-4 flex size-10 items-center justify-center rounded-lg ${card.background} ${card.color}`}
+            >
+              <Icon className="size-5" />
+            </div>
+
+            <p className="text-xs font-medium text-muted-foreground">
+              {card.label}
+            </p>
+
+            <p className="mt-2 text-xl font-bold tabular-nums">
+              {formatCurrency(card.value)}
+            </p>
+
+            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+              {card.description}
+            </p>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
