@@ -64,7 +64,8 @@ export default function InventoryDetailsSheet({
     >
       <SheetContent
         side="right"
-        className="w-full gap-0 overflow-y-auto sm:max-w-[850px]"
+        variant="modal"
+        className="gap-0 overflow-y-auto"
       >
         {item && (
           <>

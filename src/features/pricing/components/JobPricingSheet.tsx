@@ -270,7 +270,8 @@ export default function JobPricingSheet({
     >
       <SheetContent
         side="right"
-        className="flex h-dvh w-full flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[850px]"
+        variant="modal"
+        className="flex flex-col gap-0 overflow-hidden bg-background p-0"
       >
         <SheetHeader className="border-b bg-card px-6 py-5 pr-12">
           <div className="flex items-center gap-2">
