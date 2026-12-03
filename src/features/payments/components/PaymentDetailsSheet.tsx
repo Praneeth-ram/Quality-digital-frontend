@@ -129,19 +129,19 @@ function PaymentDetails({
   }
 
   return (
-    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-      <section className="rounded-xl bg-[#18211f] p-5 text-white">
-        <Wallet className="mb-4 size-6 text-[#8fd5b9]" />
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-5">
+      <section className="rounded-xl bg-[#18211f] p-4 text-white">
+        <Wallet className="mb-3 size-5 text-[#8fd5b9]" />
 
         <p className="text-xs text-white/60">
           Payment received
         </p>
 
-        <p className="mt-2 text-3xl font-bold">
+        <p className="mt-1 text-3xl font-bold">
           {formatCurrency(payment.amount)}
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4">
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3">
           <div>
             <p className="text-xs text-white/60">
               Allocated
@@ -168,7 +168,7 @@ function PaymentDetails({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border bg-card p-4">
+      <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="flex items-center gap-3">
           <UserRound className="size-5 text-muted-foreground" />
 
@@ -187,7 +187,7 @@ function PaymentDetails({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 border-t pt-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3">
           <div>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <CalendarDays className="size-3.5" />
@@ -232,7 +232,7 @@ function PaymentDetails({
       </section>
 
       <section className="rounded-xl border bg-card">
-        <div className="flex items-center gap-2 border-b p-4">
+        <div className="flex items-center gap-2 border-b px-4 py-3">
           <ReceiptText className="size-4 text-primary" />
 
           <h3 className="text-sm font-semibold">
@@ -256,7 +256,7 @@ function PaymentDetails({
             return (
               <div
                 key={allocation.id}
-                className="flex items-center justify-between gap-3 p-4"
+                className="flex items-center justify-between gap-3 px-4 py-3"
               >
                 <div>
                   <p className="font-mono text-xs font-semibold">
@@ -396,9 +396,9 @@ export default function PaymentDetailsSheet({
       <SheetContent
         side="right"
         variant="modal"
-        className="flex flex-col gap-0 overflow-hidden p-0"
+        className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
       >
-        <SheetHeader className="shrink-0 border-b bg-card p-5 pr-12">
+        <SheetHeader className="shrink-0 border-b bg-card px-5 py-4 pr-12">
           <SheetTitle>Payment details</SheetTitle>
 
           <SheetDescription>

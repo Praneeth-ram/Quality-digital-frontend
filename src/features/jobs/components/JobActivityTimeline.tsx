@@ -33,7 +33,7 @@ export default function JobActivityTimeline({
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <div className="mb-5 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2">
         <History className="size-4 text-muted-foreground" />
 
         <h3 className="text-sm font-semibold">

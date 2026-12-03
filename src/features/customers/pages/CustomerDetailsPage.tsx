@@ -170,12 +170,12 @@ export default function CustomerDetailsPage() {
         Back to customers
       </Button>
 
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="bg-[#18211f] p-5 text-white sm:p-6">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="bg-[#18211f] p-4 text-white sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-white/10">
-                <Icon className="size-8 text-[#e96532]" />
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                <Icon className="size-6 text-[#e96532]" />
               </div>
 
               <div>
@@ -183,7 +183,7 @@ export default function CustomerDetailsPage() {
                   {customer.id}
                 </p>
 
-                <h1 className="mt-1 text-2xl font-bold">
+                <h1 className="mt-1 text-xl font-bold sm:text-2xl">
                   {customer.name}
                 </h1>
 
@@ -195,6 +195,10 @@ export default function CustomerDetailsPage() {
                       Periodic billing
                     </span>
                   )}
+
+                  <span className="rounded-md bg-[#e4f2ec] px-2 py-1 text-[11px] font-medium text-[#267d68]">
+                    {customer.isActive ? 'Active' : 'Inactive'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -206,8 +210,8 @@ export default function CustomerDetailsPage() {
           </div>
         </div>
 
-        <div className="grid gap-5 p-5 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex items-start gap-3">
+        <div className="grid gap-px border-t bg-border sm:grid-cols-2 xl:grid-cols-4">
+          <div className="flex items-start gap-3 bg-card p-4">
             <UserRound className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -221,7 +225,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 bg-card p-4">
             <Phone className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -238,7 +242,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 bg-card p-4">
             <Mail className="mt-0.5 size-4 text-muted-foreground" />
 
             <div className="min-w-0">
@@ -252,7 +256,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 bg-card p-4">
             <CalendarDays className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -266,7 +270,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 sm:col-span-2">
+          <div className="flex items-start gap-3 bg-card p-4 sm:col-span-2 xl:col-span-3">
             <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
             <div>
@@ -280,7 +284,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 sm:col-span-2">
+          <div className="flex items-start gap-3 bg-card p-4 sm:col-span-2 xl:col-span-1">
             <ReceiptText className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>

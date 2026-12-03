@@ -62,24 +62,24 @@ export default function DeliveryTable({
 
   return (
     <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/30">
-            <TableHead className="pl-4">
+      <Table className="min-w-[1080px]">
+        <TableHeader className="bg-muted/30">
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-10 pl-4 text-[11px] font-semibold uppercase tracking-wide">
               Job details
             </TableHead>
 
-            <TableHead>Customer</TableHead>
+            <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wide">Customer</TableHead>
 
-            <TableHead>Delivery deadline</TableHead>
+            <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wide">Delivery deadline</TableHead>
 
-            <TableHead>Status</TableHead>
+            <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wide">Status</TableHead>
 
-            <TableHead>Delivered at</TableHead>
+            <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wide">Delivered at</TableHead>
 
-            <TableHead>Delivered by</TableHead>
+            <TableHead className="h-10 text-[11px] font-semibold uppercase tracking-wide">Delivered by</TableHead>
 
-            <TableHead className="pr-4 text-right">
+            <TableHead className="h-10 pr-4 text-right text-[11px] font-semibold uppercase tracking-wide">
               Actions
             </TableHead>
           </TableRow>
@@ -111,8 +111,8 @@ export default function DeliveryTable({
               isPastBusinessDate(job.dueDate, now)
 
             return (
-              <TableRow key={job.id}>
-                <TableCell className="min-w-[190px] py-4 pl-4">
+              <TableRow key={job.id} className="align-top">
+                <TableCell className="min-w-[220px] py-3.5 pl-4">
                   <button
                     type="button"
                     onClick={() => onView(job.id)}
@@ -121,7 +121,7 @@ export default function DeliveryTable({
                     {job.jobNumber}
                   </button>
 
-                  <p className="mt-1 text-sm font-semibold">
+                  <p className="mt-1 max-w-[260px] truncate text-sm font-semibold">
                     {job.title}
                   </p>
 
@@ -132,7 +132,7 @@ export default function DeliveryTable({
                   </p>
                 </TableCell>
 
-                <TableCell className="min-w-[210px] py-4">
+                <TableCell className="min-w-[220px] py-3.5">
                   <p className="text-sm font-medium">
                     {customer?.name ?? 'Unknown customer'}
                   </p>
@@ -158,7 +158,7 @@ export default function DeliveryTable({
                   )}
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="py-3.5 whitespace-nowrap">
                   <p
                     className={
                       overdue
@@ -176,11 +176,11 @@ export default function DeliveryTable({
                   )}
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="py-3.5">
                   <StatusBadge status={job.status} />
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="py-3.5 whitespace-nowrap">
                   <span className="text-xs text-muted-foreground">
                     {job.deliveredAt
                       ? formatDateTime(job.deliveredAt)
@@ -188,7 +188,7 @@ export default function DeliveryTable({
                   </span>
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="py-3.5 whitespace-nowrap">
                   <span className="text-xs text-muted-foreground">
                     {deliveryHistory
                       ? deliveredBy?.name ?? 'Unknown user'
@@ -196,7 +196,7 @@ export default function DeliveryTable({
                   </span>
                 </TableCell>
 
-                <TableCell className="pr-4">
+                <TableCell className="py-3.5 pr-4">
                   <div className="flex items-center justify-end gap-2">
                     <Button
                       variant="outline"

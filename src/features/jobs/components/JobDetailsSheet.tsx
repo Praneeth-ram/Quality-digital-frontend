@@ -141,10 +141,10 @@ export default function JobDetailsSheet({
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {/* Job overview */}
 
-          <section className="rounded-xl border bg-card p-5">
+          <section className="rounded-xl border bg-card p-4">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={job.status} />
 
@@ -156,15 +156,15 @@ export default function JobDetailsSheet({
               )}
             </div>
 
-            <h2 className="mt-4 text-xl font-bold tracking-tight">
+            <h2 className="mt-2 text-xl font-bold tracking-tight">
               {job.title}
             </h2>
 
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {job.description || 'No description provided.'}
             </p>
 
-            <div className="mt-5 grid grid-cols-2 gap-4 border-t pt-4">
+            <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3">
               <DetailField label="Job number">
                 {job.jobNumber}
               </DetailField>
@@ -191,7 +191,7 @@ export default function JobDetailsSheet({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <section className="rounded-xl border bg-card p-4">
-              <div className="mb-4 flex items-center gap-2">
+              <div className="mb-3 flex items-center gap-2">
                 <UserRound className="size-4 text-primary" />
 
                 <h3 className="text-sm font-semibold">
@@ -205,7 +205,7 @@ export default function JobDetailsSheet({
             </section>
 
             <section className="rounded-xl border bg-card p-4">
-              <div className="mb-4 flex items-center gap-2">
+              <div className="mb-3 flex items-center gap-2">
                 <Printer className="size-4 text-primary" />
 
                 <h3 className="text-sm font-semibold">
@@ -228,7 +228,7 @@ export default function JobDetailsSheet({
           {/* Print specifications */}
 
           <section className="rounded-xl border bg-card p-4">
-            <div className="mb-4 flex items-center gap-2">
+            <div className="mb-3 flex items-center gap-2">
               <Ruler className="size-4 text-primary" />
 
               <h3 className="text-sm font-semibold">
@@ -261,8 +261,8 @@ export default function JobDetailsSheet({
             {/* Print dimension preview */}
 
             {job.dimensions && (
-              <div className="mt-5 rounded-lg border bg-muted/30 p-4">
-                <div className="flex h-44 items-center justify-center">
+              <div className="mt-4 rounded-lg border bg-muted/30 p-3">
+                <div className="flex h-36 items-center justify-center">
                   <svg
                     viewBox="0 0 280 180"
                     className="h-full w-full"
@@ -347,8 +347,8 @@ export default function JobDetailsSheet({
 
             {/* Finishing requirements */}
 
-            <div className="mt-5 border-t pt-4">
-              <div className="mb-3 flex items-center gap-2">
+            <div className="mt-4 border-t pt-3">
+              <div className="mb-2 flex items-center gap-2">
                 <Layers3 className="size-4 text-muted-foreground" />
 
                 <h4 className="text-xs font-semibold">

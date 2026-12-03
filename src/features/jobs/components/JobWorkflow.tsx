@@ -20,7 +20,7 @@ export default function JobWorkflow({
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h3 className="mb-5 text-sm font-semibold">
+      <h3 className="mb-3 text-sm font-semibold">
         Production workflow
       </h3>
 
