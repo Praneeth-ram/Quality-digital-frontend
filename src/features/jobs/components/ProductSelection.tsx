@@ -79,6 +79,10 @@ export default function ProductSelection({
                 <Icon className="size-5" />
               </div>
 
+              <span className={cn('mt-0.5 flex size-5 shrink-0 items-center justify-center rounded border-2 border-foreground/40 bg-background shadow-sm', selected && 'border-primary bg-primary')}>
+                {selected && <Check className="size-3 text-primary-foreground" />}
+              </span>
+
               <div className="min-w-0 flex-1">
                 <p className="pr-3 text-sm font-semibold">
                   {product.name}
@@ -99,11 +103,6 @@ export default function ProductSelection({
                 </span>
               </div>
 
-              {selected && (
-                <span className="absolute top-3 right-3 flex size-4 items-center justify-center rounded-full bg-primary">
-                  <Check className="size-3 text-primary-foreground" />
-                </span>
-              )}
             </button>
           )
         })}

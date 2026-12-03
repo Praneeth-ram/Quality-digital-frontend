@@ -85,7 +85,7 @@ export default function PricingPage() {
             <Tags className="size-6 text-primary" />
 
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Pricing management
+              Pricing Management (Super-Admin Only)
             </h1>
           </div>
 

@@ -23,6 +23,7 @@ import StatusBadge from '@/components/shared/StatusBadge'
 
 import { catalogueService } from '@/services/mock/catalogueservice'
 import { jobService } from '@/services/mock/jobservice'
+import { useInventoryStore } from '@/stores/inventoryStore'
 
 import { formatDate } from '@/lib/formatters'
 
@@ -36,6 +37,7 @@ import JobAssignmentForm from './JobAssignmentForm'
 import JobStatusActions from './JobStatusActions'
 
 import JobPassportPricing from '@/features/pricing/components/JobPassportPricing'
+import JobMaterialUsageDialog from './JobMaterialUsageDialog'
 
 interface JobDetailsSheetProps {
   job: Job | null
@@ -72,7 +74,14 @@ export default function JobDetailsSheet({
   machines,
   onClose,
 }: JobDetailsSheetProps) {
+  const inventoryItems = useInventoryStore((state) => state.items)
+  const inventoryTransactions = useInventoryStore((state) => state.transactions)
+
   if (!job) return null
+
+  const materialUsage = inventoryTransactions.filter(
+    (transaction) => transaction.jobId === job.id,
+  )
 
   const customer = catalogueService.getCustomerById(
     job.customerId,
@@ -392,6 +401,18 @@ export default function JobDetailsSheet({
               </p>
             </section>
           )}
+
+          <section className="overflow-hidden rounded-xl border bg-card">
+            <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold">Material usage</h3>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Inventory movements linked to this job.</p>
+              </div>
+              <JobMaterialUsageDialog job={job} />
+              <span className="rounded-md bg-muted px-2 py-1 text-[11px] font-medium">{materialUsage.length} movements</span>
+            </div>
+            {materialUsage.length > 0 ? <div className="divide-y">{materialUsage.map((transaction) => { const item = inventoryItems.find((entry) => entry.id === transaction.inventoryItemId); return <div key={transaction.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="text-xs font-medium">{item?.name ?? transaction.inventoryItemId}</p><p className="mt-0.5 text-[11px] capitalize text-muted-foreground">{transaction.type.replace('_', ' ')}{transaction.reference ? ` · ${transaction.reference}` : ''}</p></div><span className="text-sm font-semibold tabular-nums">{transaction.quantity} {item?.unit ?? ''}</span></div> })}</div> : <p className="p-4 text-xs text-muted-foreground">No inventory usage has been linked to this job.</p>}
+          </section>
 
           {/* Super Admin pricing — BRD Section 5.8 */}
           {/* Frontend visibility restriction only.

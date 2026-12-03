@@ -62,7 +62,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Production',
     items: [
       {
-        label: 'All Jobs',
+        label: 'Job Management & Tracking',
         path: '/jobs',
         icon: ClipboardList,
         roles: managementRoles,
@@ -95,14 +95,14 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Business',
     items: [
       {
-        label: 'Customers',
+        label: 'Customer Management',
         path: '/customers',
         icon: Users,
         roles: managementRoles,
         enabled: true,
       },
       {
-        label: 'Material Room',
+        label: 'Stock & Inventory Management',
         path: '/inventory',
         icon: Package,
         roles: ownerOnly,
@@ -114,14 +114,14 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Finance',
     items: [
       {
-        label: 'Pricing',
+        label: 'Pricing Management (Super-Admin Only)',
         path: '/pricing',
         icon: Tags,
         roles: ownerOnly,
         enabled: true,
       },
       {
-        label: 'Invoices',
+        label: 'Billing & Invoicing',
         path: '/invoices',
         icon: Receipt,
         roles: ownerOnly,
@@ -135,7 +135,7 @@ export const navigationGroups: NavigationGroup[] = [
         enabled: true,
       },
       {
-        label: 'Business Ledger',
+        label: 'Tally / B2B Ledger & Outstanding Dues',
         path: '/ledger',
         icon: BookOpen,
         roles: ownerOnly,
@@ -147,7 +147,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Insights',
     items: [
       {
-        label: 'Reports',
+        label: 'Reporting & Filters',
         path: '/reports',
         icon: ChartNoAxesCombined,
         roles: ownerOnly,

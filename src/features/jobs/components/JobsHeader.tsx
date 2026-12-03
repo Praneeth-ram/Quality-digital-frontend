@@ -29,7 +29,7 @@ export default function JobsHeader({
 
         <div className="flex items-center gap-3">
           <h1 className="text-3xl font-bold tracking-tight">
-            All jobs
+            Job Management &amp; Tracking
           </h1>
 
           <span className="rounded-md border bg-card px-2.5 py-1 text-xs font-semibold tabular-nums">

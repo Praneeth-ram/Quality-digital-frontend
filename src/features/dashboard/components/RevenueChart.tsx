@@ -114,6 +114,7 @@ export default function RevenueChart({
             <SelectItem value="30">
               Last 30 days
             </SelectItem>
+
           </SelectContent>
         </Select>
       </div>
@@ -226,6 +227,7 @@ export default function RevenueChart({
                 strokeWidth: 2,
               }}
             />
+
           </AreaChart>
         </ResponsiveContainer>
       </div>

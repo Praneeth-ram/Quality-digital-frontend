@@ -144,9 +144,9 @@ export default function InventoryImportDialog({
         if (!open && !loading) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[850px]">
-        <DialogHeader>
-          <div className="mb-2 flex size-12 items-center justify-center rounded-xl bg-[#e4f2ec] text-[#267d68]">
+      <DialogContent className="overflow-visible p-0 sm:max-w-[850px]">
+        <DialogHeader className="border-b bg-card px-6 py-5 pr-12">
+          <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-[#e4f2ec] text-[#267d68]">
             <FileSpreadsheet className="size-6" />
           </div>
 
@@ -157,9 +157,9 @@ export default function InventoryImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5">
-          <section className="rounded-xl border bg-muted/20 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-4 p-6">
+          <section className="rounded-xl border bg-muted/20 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold">
                   Inventory import template
@@ -179,24 +179,24 @@ export default function InventoryImportDialog({
               </Button>
             </div>
 
-            <div className="mt-4 space-y-2 text-xs text-muted-foreground">
-              <p className="break-all font-mono">
+            <div className="mt-4 grid gap-2 border-t pt-3 text-xs text-muted-foreground sm:grid-cols-2">
+              <p className="break-all font-mono sm:col-span-2">
                 sku, name, category, unit, currentStock, minimumStock
               </p>
 
-              <p>
+              <p className="leading-relaxed">
                 Categories: {INVENTORY_CATEGORIES.join(', ')}
               </p>
 
-              <p>
+              <p className="leading-relaxed">
                 Units: {INVENTORY_UNITS.join(', ')}
               </p>
 
-              <p>
+              <p className="leading-relaxed">
                 Maximum 1,000 records and 5 MB per file.
               </p>
 
-              <p>
+              <p className="leading-relaxed sm:col-span-2">
                 Imports create new materials only. Existing SKUs are rejected.
               </p>
             </div>
@@ -219,7 +219,7 @@ export default function InventoryImportDialog({
             type="button"
             disabled={loading}
             onClick={() => inputRef.current?.click()}
-            className="flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
+            className="flex w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-10 text-center transition-colors hover:border-primary hover:bg-primary/5 disabled:opacity-50"
           >
             <Upload className="size-8 text-primary" />
 
@@ -238,8 +238,8 @@ export default function InventoryImportDialog({
 
           {rows.length > 0 && (
             <>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg border p-3">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border bg-card p-4">
                   <p className="text-xs text-muted-foreground">
                     Total rows
                   </p>
@@ -249,7 +249,7 @@ export default function InventoryImportDialog({
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-[#e4f2ec] p-3 text-[#267d68]">
+                <div className="rounded-lg border border-[#cfe2d8] bg-[#e4f2ec] p-4 text-[#267d68]">
                   <p className="text-xs">Valid rows</p>
 
                   <p className="mt-1 text-2xl font-bold">
@@ -257,7 +257,7 @@ export default function InventoryImportDialog({
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-[#feecec] p-3 text-[#b91c1c]">
+                <div className="rounded-lg border border-[#f1caca] bg-[#feecec] p-4 text-[#b91c1c]">
                   <p className="text-xs">Invalid rows</p>
 
                   <p className="mt-1 text-2xl font-bold">
@@ -266,7 +266,7 @@ export default function InventoryImportDialog({
                 </div>
               </div>
 
-              <div className="max-h-[300px] overflow-auto rounded-lg border">
+              <div className="max-h-[300px] overflow-auto rounded-lg border bg-card">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/30">
@@ -334,7 +334,7 @@ export default function InventoryImportDialog({
           )}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="border-t px-6 py-4">
           <Button
             variant="outline"
             onClick={onClose}

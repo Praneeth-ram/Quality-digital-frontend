@@ -96,6 +96,15 @@ export default function FinishingSelection({
                 selected && 'border-primary bg-accent/30',
               )}
             >
+              <span
+                className={cn(
+                  'flex size-5 shrink-0 items-center justify-center rounded border-2 border-foreground/40 bg-background shadow-sm',
+                  selected && 'border-primary bg-primary text-primary-foreground',
+                )}
+              >
+                {selected && <Check className="size-3" />}
+              </span>
+
               <div
                 className={cn(
                   'flex size-9 shrink-0 items-center justify-center rounded-md bg-muted',
@@ -115,15 +124,6 @@ export default function FinishingSelection({
                 </p>
               </div>
 
-              <span
-                className={cn(
-                  'flex size-4 shrink-0 items-center justify-center rounded border',
-                  selected &&
-                    'border-primary bg-primary text-primary-foreground',
-                )}
-              >
-                {selected && <Check className="size-3" />}
-              </span>
             </button>
           )
         })}

@@ -108,7 +108,7 @@ export default function InvoicesPage() {
             <Receipt className="size-6 text-primary" />
 
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Billing & invoicing
+              Billing & Invoicing
             </h1>
           </div>
 
@@ -143,6 +143,11 @@ export default function InvoicesPage() {
         </div>
 
         <Receipt className="absolute -bottom-10 -right-5 size-48 rotate-[-15deg] text-white/5" />
+      </section>
+
+      <section aria-label="Billing workflow" className="rounded-xl border bg-card p-4 shadow-sm">
+        <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Billing workflow</h2><p className="mt-0.5 text-xs text-muted-foreground">Track each invoice from preparation to settlement.</p></div><span className="text-xs text-muted-foreground">Owner workflow</span></div>
+        <div className="grid gap-2 sm:grid-cols-4">{[['01', 'Prepare', 'Select completed jobs'], ['02', 'Review', 'Verify rates and tax'], ['03', 'Issue', 'Generate invoice'], ['04', 'Settle', 'Track payment status']].map(([number, title, description], index) => <div key={title} className="relative rounded-lg border bg-muted/20 p-3"><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-full bg-[#e4f2ec] text-[10px] font-bold text-[#267d68]">{number}</span><p className="text-xs font-semibold">{title}</p></div><p className="mt-2 text-[11px] text-muted-foreground">{description}</p>{index < 3 && <span aria-hidden="true" className="absolute -right-2 top-6 z-10 hidden h-px w-2 bg-border sm:block" />}</div>)}</div>
       </section>
 
       <BillingOverview

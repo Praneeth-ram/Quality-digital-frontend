@@ -328,6 +328,7 @@ export default function CustomerFormDialog({
             <div className="flex items-start gap-3 rounded-xl border bg-muted/30 p-4">
               <Checkbox
                 id="periodic-billing"
+                className="mt-0.5 size-5 border-2 border-foreground/40 bg-background shadow-sm data-checked:border-primary data-checked:bg-primary"
                 checked={periodicBilling}
                 onCheckedChange={(value) =>
                   setValue(
@@ -342,7 +343,7 @@ export default function CustomerFormDialog({
               />
 
               <div>
-                <Label htmlFor="periodic-billing">
+                <Label htmlFor="periodic-billing" className="cursor-pointer text-sm font-semibold">
                   Enable periodic billing
                 </Label>
 

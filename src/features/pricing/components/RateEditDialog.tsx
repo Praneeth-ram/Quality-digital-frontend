@@ -110,7 +110,8 @@ export default function RateEditDialog({
               min={0}
               max={MAX_RATE}
               step="0.01"
-              value={rate}
+              value={rate === '0' ? '' : rate}
+              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               onChange={(event) => {
                 setRate(event.target.value)
                 setError('')

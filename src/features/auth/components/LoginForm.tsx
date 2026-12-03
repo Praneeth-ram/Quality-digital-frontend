@@ -82,12 +82,12 @@ export default function LoginForm() {
     <div className="w-full space-y-8">
       {/* Heading */}
       <div className="space-y-3">
-        <p className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">
+        <p className="text-xs font-semibold tracking-[0.18em] text-[#267d68] uppercase">
           Workspace access
         </p>
 
         <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-[42px]">
-          Welcome back.
+          Welcome <span className="text-[#e96532]">back.</span>
         </h1>
 
         <p className="text-sm leading-relaxed text-muted-foreground">
@@ -240,7 +240,7 @@ export default function LoginForm() {
       </div>
 
       {/* Demo access */}
-      <div className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="space-y-3 rounded-xl border border-[#cfe2d8] bg-[#e4f2ec]/45 p-4">
         <div className="flex items-start gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
             <UserRound className="size-5" />

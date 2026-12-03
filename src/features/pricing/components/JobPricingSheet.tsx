@@ -361,7 +361,8 @@ export default function JobPricingSheet({
                       min={0}
                       max={MAX_RATE}
                       step="0.01"
-                      value={form.baseRate}
+                      value={form.baseRate || ''}
+                      className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       onChange={(event) =>
                         updateField(
                           'baseRate',
@@ -436,7 +437,8 @@ export default function JobPricingSheet({
                               min={0}
                               max={MAX_RATE}
                               step="0.01"
-                              value={rate?.rate ?? 0}
+                              value={rate?.rate || ''}
+                              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                               onChange={(event) =>
                                 updateFinishing(
                                   option.id,
@@ -568,7 +570,8 @@ export default function JobPricingSheet({
                           type="number"
                           min={0}
                           step="0.01"
-                          value={charge.amount}
+                          value={charge.amount || ''}
+                          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                           onChange={(event) =>
                             updateField(
                               'additionalCharges',
@@ -622,7 +625,8 @@ export default function JobPricingSheet({
                       type="number"
                       min={0}
                       step="0.01"
-                      value={form.discountAmount}
+                      value={form.discountAmount || ''}
+                      className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                       onChange={(event) =>
                         updateField(
                           'discountAmount',

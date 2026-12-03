@@ -604,6 +604,10 @@ export default function CreateJobPage() {
                         <Flag className="size-4" />
                       </div>
 
+                      <span className={cn('flex size-5 shrink-0 items-center justify-center rounded border-2 border-foreground/40 bg-background shadow-sm', values.priority === priority && 'border-primary bg-primary')}>
+                        {values.priority === priority && <span className="size-2 rounded-sm bg-primary-foreground" />}
+                      </span>
+
                       <div>
                         <p className="text-sm font-semibold capitalize">
                           {priority}
@@ -615,6 +619,7 @@ export default function CreateJobPage() {
                             : 'Standard queue'}
                         </p>
                       </div>
+
                     </button>
                   ),
                 )}

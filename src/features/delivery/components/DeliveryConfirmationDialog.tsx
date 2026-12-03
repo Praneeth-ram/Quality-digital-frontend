@@ -194,9 +194,10 @@ export default function DeliveryConfirmationDialog({
             </p>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border p-3">
+          <div className="flex items-start gap-3 rounded-lg border border-foreground/20 bg-muted/20 p-3">
             <Checkbox
               id="delivery-confirmed"
+              className="mt-0.5 size-5 border-2 border-foreground/45 bg-background shadow-sm data-checked:border-primary data-checked:bg-primary"
               checked={confirmed}
               onCheckedChange={(value) =>
                 setConfirmed(value === true)

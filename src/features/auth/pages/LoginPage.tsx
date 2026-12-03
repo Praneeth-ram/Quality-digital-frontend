@@ -145,9 +145,9 @@ export default function LoginPage() {
       </section>
 
       {/* Right authentication panel */}
-      <section className="relative flex min-h-dvh flex-col bg-background">
+      <section className="relative flex min-h-dvh flex-col bg-[#f7f7f2]">
         {/* Mobile branding */}
-        <header className="border-b px-6 py-5 lg:hidden">
+        <header className="border-b border-[#dbe3de] bg-card px-6 py-5 lg:hidden">
           <BrandLogo />
         </header>
 
@@ -160,7 +160,7 @@ export default function LoginPage() {
               duration: 0.35,
               delay: 0.1,
             }}
-            className="w-full max-w-[400px]"
+            className="w-full max-w-[420px] rounded-2xl border border-[#dbe3de] bg-card p-6 shadow-sm sm:p-8"
           >
             <LoginForm />
           </motion.div>

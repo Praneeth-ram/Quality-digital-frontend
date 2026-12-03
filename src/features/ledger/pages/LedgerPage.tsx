@@ -157,7 +157,7 @@ export default function LedgerPage() {
             <BookOpen className="size-4 text-primary" />
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finance operations</span>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">Business ledger</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">Tally / B2B Ledger &amp; Outstanding Dues</h1>
           <p className="mt-2 text-sm text-muted-foreground">Track customer balances, invoices, payments and account adjustments.</p>
         </div>
         <div className="flex gap-2">

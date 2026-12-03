@@ -238,7 +238,7 @@ export default function InvoiceDetailsSheet({
         </SheetHeader>
 
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-          <section className="rounded-xl bg-[#18211f] p-5 text-white">
+          <section className="rounded-xl bg-[#18211f] p-5 text-white shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-xs text-white/60">
                 {
@@ -263,11 +263,11 @@ export default function InvoiceDetailsSheet({
               </span>
             </div>
 
-            <p className="mt-5 text-xs text-white/60">
+            <p className="mt-4 text-xs text-white/60">
               Invoice total
             </p>
 
-            <p className="mt-2 text-3xl font-bold">
+            <p className="mt-1 text-3xl font-bold tabular-nums">
               {formatCurrency(
                 invoice.totalAmount,
               )}
@@ -307,8 +307,8 @@ export default function InvoiceDetailsSheet({
             )}
           </section>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <section className="space-y-3 rounded-xl border bg-card p-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <section className="space-y-2.5 rounded-xl border bg-card p-4 shadow-sm">
               <h3 className="text-sm font-semibold">
                 Bill to
               </h3>
@@ -335,7 +335,7 @@ export default function InvoiceDetailsSheet({
               </p>
             </section>
 
-            <section className="space-y-3 rounded-xl border bg-card p-4">
+            <section className="space-y-2.5 rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex items-center gap-2">
                 <CalendarDays className="size-4 text-primary" />
 
@@ -377,7 +377,7 @@ export default function InvoiceDetailsSheet({
           </div>
 
           <section className="overflow-hidden rounded-xl border bg-card">
-            <h3 className="border-b p-4 text-sm font-semibold">
+            <h3 className="border-b bg-muted/20 px-4 py-3 text-sm font-semibold">
               Invoice line items
             </h3>
 
@@ -414,23 +414,23 @@ export default function InvoiceDetailsSheet({
                         </p>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {line.quantity}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {formatCurrency(
                           line.baseAmount,
                         )}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {formatCurrency(
                           line.additionalAmount,
                         )}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="text-right tabular-nums">
                         {formatCurrency(
                           line.discountAmount,
                         )}
@@ -447,7 +447,7 @@ export default function InvoiceDetailsSheet({
               </Table>
             </div>
 
-            <div className="ml-auto max-w-sm space-y-3 p-5">
+            <div className="ml-auto max-w-sm space-y-2.5 border-t bg-muted/10 p-4 sm:p-5">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">
                   Subtotal

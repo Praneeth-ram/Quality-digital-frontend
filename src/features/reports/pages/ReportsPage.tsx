@@ -37,6 +37,7 @@ export default function ReportsPage() {
   const [customerId, setCustomerId] = useState('all')
   const [machineId, setMachineId] = useState('all')
   const [status, setStatus] = useState('all')
+  const [performancePeriod, setPerformancePeriod] = useState('all')
 
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'super_admin') return <Navigate to="/unauthorized" replace />
@@ -55,10 +56,32 @@ export default function ReportsPage() {
     jobs: filteredJobs.filter((job) => job.status === key).length,
   })), [filteredJobs])
 
-  const machineData = useMemo(() => machines.map((machine) => ({
+  const performanceJobs = useMemo(() => {
+    if (performancePeriod === 'all') return filteredJobs
+    const days = performancePeriod === '7d' ? 7 : performancePeriod === '30d' ? 30 : 90
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
+    return filteredJobs.filter((job) => new Date(job.createdAt).getTime() >= cutoff)
+  }, [filteredJobs, performancePeriod])
+
+  const machineData = useMemo(() => machines.map((machine) => {
+    const machineJobs = performanceJobs.filter((job) => job.machineId === machine.id)
+    const completedJobs = machineJobs.filter((job) => job.status === 'completed' || job.status === 'delivered')
+    const turnaround = completedJobs.map((job) => (new Date(job.completedAt ?? job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 86400000)
+    return {
     name: machine.name,
-    jobs: filteredJobs.filter((job) => job.machineId === machine.id).length,
-  })), [machines, filteredJobs])
+    jobs: machineJobs.length,
+    completed: completedJobs.length,
+    active: machineJobs.filter((job) => !['completed', 'delivered'].includes(job.status)).length,
+    overdue: machineJobs.filter((job) => !['completed', 'delivered'].includes(job.status) && job.dueDate < new Date().toISOString()).length,
+    turnaround: turnaround.length ? turnaround.reduce((sum, value) => sum + value, 0) / turnaround.length : 0,
+  }}), [machines, performanceJobs])
+
+  const customerReport = useMemo(() => customers.map((customer) => {
+    const customerJobs = filteredJobs.filter((job) => job.customerId === customer.id)
+    return { name: customer.name, jobs: customerJobs.length, completed: customerJobs.filter((job) => job.status === 'completed' || job.status === 'delivered').length, active: customerJobs.filter((job) => !['completed', 'delivered'].includes(job.status)).length }
+  }).filter((row) => row.jobs > 0).sort((a, b) => b.jobs - a.jobs).slice(0, 8), [customers, filteredJobs])
+
+  const consumedMaterials = useMemo(() => transactions.filter((transaction) => transaction.type === 'stock_out').reduce<Record<string, number>>((result, transaction) => { result[transaction.inventoryItemId] = (result[transaction.inventoryItemId] ?? 0) + transaction.quantity; return result }, {}), [transactions])
 
   const issuedInvoices = invoices.filter((invoice) => invoice.status === 'issued')
   const revenue = issuedInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0)
@@ -124,7 +147,7 @@ export default function ReportsPage() {
   return (
     <main className="min-w-0 space-y-6 pb-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div><div className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" /><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Performance and analytics</span></div><h1 className="mt-2 text-3xl font-bold tracking-tight">Reports</h1><p className="mt-2 text-sm text-muted-foreground">Review operational performance, financial health and stock movement.</p></div>
+        <div><div className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" /><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Performance and analytics</span></div><h1 className="mt-2 text-3xl font-bold tracking-tight">Reporting &amp; Filters</h1><p className="mt-2 text-sm text-muted-foreground">Review operational performance, financial health and stock movement.</p></div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={exportJobsCsv}><Download className="size-4" /> Export CSV</Button>
           <Button onClick={exportExcel}><FileSpreadsheet className="size-4" /> Excel</Button>
@@ -152,10 +175,28 @@ export default function ReportsPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <nav aria-label="Report sections" className="sticky top-0 z-10 flex gap-1 overflow-x-auto rounded-lg border bg-card p-1 shadow-sm">
+        {[['overview', 'Overview'], ['machine-performance', 'Machine performance'], ['customer-activity', 'Customers & inventory']].map(([id, label]) => <a key={id} href={`#${id}`} className="shrink-0 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{label}</a>)}
+      </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-3 text-xs"><span><b>{filteredJobs.length}</b> jobs · <b>{customerReport.length}</b> customers · <b>{machines.length}</b> machines in the selected scope</span><span className="text-muted-foreground">{from || 'All dates'} {to ? `– ${to}` : ''}</span></div>
+
+      <div id="overview" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
         <Card className="shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Jobs by status</CardTitle></CardHeader><CardContent className="h-72 pt-5"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#E96532" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
         <Card className="shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Jobs by machine</CardTitle></CardHeader><CardContent className="h-72 pt-5"><ResponsiveContainer width="100%" height="100%"><BarChart data={machineData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#267D68" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
       </div>
+
+      <Card id="machine-performance" className="scroll-mt-4 overflow-hidden shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 border-b bg-muted/20"><div><CardTitle className="text-base">Machine performance</CardTitle><p className="mt-1 text-xs text-muted-foreground">Productivity, completion, overdue work, and average turnaround.</p></div><Select value={performancePeriod} onValueChange={setPerformancePeriod}><SelectTrigger className="h-8 w-36 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All time</SelectItem><SelectItem value="7d">Last 7 days</SelectItem><SelectItem value="30d">Last 30 days</SelectItem><SelectItem value="90d">Last 90 days</SelectItem></SelectContent></Select></CardHeader>
+        <CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader><TableRow className="bg-muted/40"><TableHead>Machine</TableHead><TableHead className="text-right">Total jobs</TableHead><TableHead className="text-right">Completed</TableHead><TableHead className="text-right">Active</TableHead><TableHead className="text-right">Overdue</TableHead><TableHead className="text-right">Avg. turnaround</TableHead></TableRow></TableHeader><TableBody>{machineData.map((machine) => <TableRow key={machine.name}><TableCell className="font-medium">{machine.name}</TableCell><TableCell className="text-right tabular-nums">{machine.jobs}</TableCell><TableCell className="text-right font-medium text-[#267d68] tabular-nums">{machine.completed}</TableCell><TableCell className="text-right tabular-nums">{machine.active}</TableCell><TableCell className="text-right font-medium text-[#b91c1c] tabular-nums">{machine.overdue}</TableCell><TableCell className="text-right text-xs tabular-nums">{machine.turnaround ? `${machine.turnaround.toFixed(1)} days` : '—'}</TableCell></TableRow>)}</TableBody></Table></div></CardContent>
+      </Card>
+
+      <div id="customer-activity" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
+        <Card id="customer-report" className="scroll-mt-4 overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Customer activity</CardTitle><p className="text-xs text-muted-foreground">Jobs and completion status by customer.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Customer</TableHead><TableHead className="text-right">Jobs</TableHead><TableHead className="text-right">Active</TableHead><TableHead className="text-right">Completed</TableHead></TableRow></TableHeader><TableBody>{customerReport.map((row) => <TableRow key={row.name}><TableCell className="font-medium">{row.name}</TableCell><TableCell className="text-right tabular-nums">{row.jobs}</TableCell><TableCell className="text-right tabular-nums">{row.active}</TableCell><TableCell className="text-right text-[#267d68] tabular-nums">{row.completed}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
+        <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Inventory consumption</CardTitle><p className="text-xs text-muted-foreground">Material issued against production work.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Material</TableHead><TableHead>Unit</TableHead><TableHead className="text-right">Consumed</TableHead></TableRow></TableHeader><TableBody>{Object.entries(consumedMaterials).map(([itemId, quantity]) => { const item = inventory.find((entry) => entry.id === itemId); return <TableRow key={itemId}><TableCell className="font-medium">{item?.name ?? itemId}</TableCell><TableCell className="text-xs text-muted-foreground">{item?.unit ?? '—'}</TableCell><TableCell className="text-right font-medium tabular-nums">{quantity}</TableCell></TableRow> })}</TableBody></Table></CardContent></Card>
+      </div>
+
+      <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Billing and collection report</CardTitle><p className="text-xs text-muted-foreground">Invoice status and collection position for the reporting workspace.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Status</TableHead><TableHead className="text-right">Invoices</TableHead><TableHead className="text-right">Value</TableHead></TableRow></TableHeader><TableBody>{(['draft', 'issued', 'paid', 'partial', 'unpaid'] as const).map((invoiceStatus) => { const rows = invoices.filter((invoice) => invoice.status === invoiceStatus); return <TableRow key={invoiceStatus}><TableCell className="font-medium capitalize">{invoiceStatus === 'partial' ? 'Partially paid' : invoiceStatus}</TableCell><TableCell className="text-right tabular-nums">{rows.length}</TableCell><TableCell className="text-right font-medium tabular-nums">{formatCurrency(rows.reduce((sum, invoice) => sum + invoice.totalAmount, 0))}</TableCell></TableRow> })}</TableBody></Table></CardContent></Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Job report</CardTitle><p className="text-xs text-muted-foreground">Latest jobs in the selected reporting scope.</p></CardHeader><CardContent className="px-0"><Table><TableHeader><TableRow className="bg-muted/40"><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Status</TableHead><TableHead>Due</TableHead></TableRow></TableHeader><TableBody>{filteredJobs.slice(0, 12).map((job) => <TableRow key={job.id}><TableCell>{job.jobNumber}</TableCell><TableCell>{customers.find((customer) => customer.id === job.customerId)?.name ?? job.customerId}</TableCell><TableCell>{JOB_STATUS_LABELS[job.status]}</TableCell><TableCell>{formatDate(job.dueDate)}</TableCell></TableRow>)}{filteredJobs.length === 0 && <TableRow><TableCell colSpan={4} className="h-20 text-center text-muted-foreground">No jobs match the filters.</TableCell></TableRow>}</TableBody></Table></CardContent></Card>

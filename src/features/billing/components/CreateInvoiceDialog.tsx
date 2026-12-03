@@ -258,19 +258,13 @@ export default function CreateInvoiceDialog({
         b.periodEnd.localeCompare(a.periodEnd),
     )[0]
 
-  const totalPaid = useFinanceStore(
-    (state) =>
-      state.payments
-        .filter(
-          (payment) =>
-            payment.customerId === form.customerId,
-        )
-        .reduce(
-          (total, payment) =>
-            total + Math.round(payment.amount * 100),
-          0,
-        ) / 100,
-  )
+  const payments = useFinanceStore((state) => state.payments)
+  const customerPayments = payments.filter((payment) => payment.customerId === form.customerId)
+  const totalPaid = customerPayments.reduce((total, payment) => total + payment.amount, 0)
+  const lastPayment = [...customerPayments].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0]
+  const issuedCustomerInvoices = invoices.filter((invoice) => invoice.customerId === form.customerId && invoice.status === 'issued')
+  const totalBilled = issuedCustomerInvoices.reduce((total, invoice) => total + invoice.totalAmount, 0)
+  const outstandingBalance = Math.max(0, totalBilled - totalPaid)
 
   function updateField<
     K extends keyof CreateInvoiceInput,
@@ -404,6 +398,13 @@ export default function CreateInvoiceDialog({
     setError('')
   }
 
+  function useLastPaymentDate() {
+    if (!lastPayment) return
+    const paymentDate = getBusinessDateKey(new Date(lastPayment.receivedAt))
+    setForm((current) => ({ ...current, periodStart: paymentDate, periodEnd: today, jobIds: [] }))
+    setError('')
+  }
+
   function handleSave() {
     try {
       if (!customer) {
@@ -484,7 +485,7 @@ export default function CreateInvoiceDialog({
       }}
     >
       <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1050px]">
-        <DialogHeader className="shrink-0 border-b p-5 pr-12">
+        <DialogHeader className="shrink-0 border-b bg-card p-5 pr-12">
           <DialogTitle className="text-xl">
             {existing
               ? 'Edit invoice draft'
@@ -495,12 +496,13 @@ export default function CreateInvoiceDialog({
             Select a customer, billing method and
             completed jobs to prepare an invoice.
           </DialogDescription>
+          <div className="grid grid-cols-4 gap-2 pt-3"><div className="rounded-md bg-[#e4f2ec] px-2 py-1.5 text-center text-[10px] font-semibold text-[#267d68]">01 Customer</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">02 Billing</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">03 Jobs</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">04 Review</div></div>
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
           <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px]">
             <div className="space-y-5">
-              <section className="space-y-4 rounded-xl border p-4">
+              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
                 <h3 className="font-semibold">
                   01. Select customer
                 </h3>
@@ -563,7 +565,7 @@ export default function CreateInvoiceDialog({
                 )}
               </section>
 
-              <section className="space-y-4 rounded-xl border p-4">
+              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
                 <h3 className="font-semibold">
                   02. Billing method
                 </h3>
@@ -711,9 +713,24 @@ export default function CreateInvoiceDialog({
                       </Button>
                     </div>
                   )}
+
+                {form.billingType === 'periodic' && customer && (
+                  <div className="space-y-3 rounded-lg border border-[#cfe2d8] bg-[#e4f2ec]/45 p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div><p className="text-xs font-semibold text-[#267d68]">Periodic billing position</p><p className="mt-1 text-[11px] text-muted-foreground">Use the latest payment as the next billing boundary.</p></div>
+                      {lastPayment && <Button type="button" variant="outline" size="sm" onClick={useLastPaymentDate}>Use last payment date</Button>}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 border-t border-[#cfe2d8] pt-3 sm:grid-cols-4">
+                      <div><p className="text-[10px] text-muted-foreground">Last payment</p><p className="mt-1 text-xs font-medium">{lastPayment ? formatDate(lastPayment.receivedAt) : 'Not recorded'}</p></div>
+                      <div><p className="text-[10px] text-muted-foreground">Paid till date</p><p className="mt-1 text-xs font-medium">{lastPayment ? formatDate(lastPayment.receivedAt) : 'Not recorded'}</p></div>
+                      <div><p className="text-[10px] text-muted-foreground">Outstanding</p><p className="mt-1 text-xs font-semibold text-[#b74a20]">{formatCurrency(outstandingBalance)}</p></div>
+                      <div><p className="text-[10px] text-muted-foreground">Next period</p><p className="mt-1 text-xs font-medium">{formatDate(form.periodStart)} – {formatDate(form.periodEnd)}</p></div>
+                    </div>
+                  </div>
+                )}
               </section>
 
-              <section className="space-y-4 rounded-xl border p-4">
+              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="font-semibold">
                     03. Select jobs
@@ -796,7 +813,7 @@ export default function CreateInvoiceDialog({
                 </div>
               </section>
 
-              <section className="space-y-4 rounded-xl border p-4">
+              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
                 <h3 className="font-semibold">
                   04. Invoice and tax details
                 </h3>

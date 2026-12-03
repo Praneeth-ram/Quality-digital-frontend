@@ -65,11 +65,11 @@ export default function InventoryDetailsSheet({
       <SheetContent
         side="right"
         variant="modal"
-        className="gap-0 overflow-y-auto"
+        className="max-h-[90dvh] w-[min(92vw,680px)] gap-0 overflow-hidden p-0"
       >
         {item && (
           <>
-            <SheetHeader className="border-b p-5">
+            <SheetHeader className="shrink-0 border-b bg-card px-5 py-4 pr-12">
               <SheetTitle>Material details</SheetTitle>
 
               <SheetDescription>
@@ -77,12 +77,12 @@ export default function InventoryDetailsSheet({
               </SheetDescription>
             </SheetHeader>
 
-            <div className="space-y-6 p-5">
-              <section className="rounded-xl bg-[#18211f] p-5 text-white">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:p-5">
+              <section className="rounded-xl bg-[#18211f] p-4 text-white shadow-sm sm:p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex size-12 items-center justify-center rounded-xl bg-white/10">
-                      <Package className="size-6 text-[#e96532]" />
+                    <div className="flex size-11 items-center justify-center rounded-lg bg-white/10">
+                      <Package className="size-5 text-[#e96532]" />
                     </div>
 
                     <div>
@@ -99,13 +99,13 @@ export default function InventoryDetailsSheet({
                   <InventoryStatusBadge item={item} />
                 </div>
 
-                <div className="mt-6 grid grid-cols-2 gap-3">
-                  <div className="rounded-lg bg-white/5 p-4">
+                <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+                  <div className="rounded-lg bg-white/5 p-3">
                     <p className="text-xs text-white/60">
                       Available stock
                     </p>
 
-                    <p className="mt-2 text-3xl font-bold">
+                    <p className="mt-1 text-2xl font-bold tabular-nums">
                       {formatStockQuantity(item.currentStock)}
                     </p>
 
@@ -114,12 +114,12 @@ export default function InventoryDetailsSheet({
                     </p>
                   </div>
 
-                  <div className="rounded-lg bg-white/5 p-4">
+                  <div className="rounded-lg bg-white/5 p-3">
                     <p className="text-xs text-white/60">
                       Minimum stock
                     </p>
 
-                    <p className="mt-2 text-3xl font-bold">
+                    <p className="mt-1 text-2xl font-bold tabular-nums">
                       {formatStockQuantity(item.minimumStock)}
                     </p>
 
@@ -134,7 +134,7 @@ export default function InventoryDetailsSheet({
                 </p>
               </section>
 
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <Button
                   onClick={() => onMovement(item, 'stock_in')}
                 >
