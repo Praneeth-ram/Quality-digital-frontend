@@ -15,6 +15,7 @@ interface ProductionMachineGridProps {
   now: Date
   canManage: boolean
   onViewJob: (jobId: string) => void
+  onViewMachine: (overview: MachineOverview) => void
   onReset: () => void
 }
 
@@ -23,6 +24,7 @@ export default function ProductionMachineGrid({
   now,
   canManage,
   onViewJob,
+  onViewMachine,
   onReset,
 }: ProductionMachineGridProps) {
   if (overview.length === 0) {
@@ -46,7 +48,7 @@ export default function ProductionMachineGrid({
   }
 
   return (
-    <section className="grid min-w-0 items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+    <section className="grid min-w-0 items-stretch gap-4 md:grid-cols-2 xl:grid-cols-4">
       {overview.map((item) => (
         <ProductionMachineCard
           key={item.machine.id}
@@ -54,6 +56,7 @@ export default function ProductionMachineGrid({
           now={now}
           canManage={canManage}
           onViewJob={onViewJob}
+          onViewMachine={onViewMachine}
         />
       ))}
     </section>

@@ -129,6 +129,24 @@
     cursor: pointer;
   }
 
+  select {
+    color: var(--foreground);
+    border-color: var(--input);
+    border-radius: var(--radius-md);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  select:focus-visible {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 20%, transparent);
+    outline: none;
+  }
+
+  option {
+    background: var(--popover);
+    color: var(--popover-foreground);
+  }
+
   ::selection {
     background: var(--accent);
     color: var(--foreground);

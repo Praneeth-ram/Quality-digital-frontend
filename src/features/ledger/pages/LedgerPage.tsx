@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, BookOpen, Users, WalletCards, ArrowLeftRight, FileCheck } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
@@ -149,27 +150,40 @@ export default function LedgerPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <main className="min-w-0 space-y-6 pb-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Financial accounts</p>
-          <h1 className="mt-1 font-heading text-2xl font-bold">Business Ledger</h1>
+          <div className="flex items-center gap-2">
+            <BookOpen className="size-4 text-primary" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Finance operations</span>
+          </div>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight">Business ledger</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Track customer balances, invoices, payments and account adjustments.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={exportCsv}><Download className="size-4" /> CSV</Button>
+          <Button variant="outline" onClick={exportCsv}><Download className="size-4" /> Export CSV</Button>
           <Button onClick={() => setOpen(true)}><Plus className="size-4" /> Manual entry</Button>
         </div>
       </header>
 
       <div className="grid gap-3 md:grid-cols-4">
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Customer accounts</p><p className="mt-2 text-2xl font-bold">{balances.length}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Outstanding</p><p className="mt-2 text-2xl font-bold">{formatCurrency(balances.reduce((sum, item) => sum + Math.max(0, item.balance), 0))}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Transactions</p><p className="mt-2 text-2xl font-bold">{entries.length}</p></CardContent></Card>
-        <Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Issued invoices</p><p className="mt-2 text-2xl font-bold">{invoices.filter((invoice) => invoice.status === 'issued').length}</p></CardContent></Card>
+        {[
+          { icon: Users, label: 'Customer accounts', value: balances.length, color: 'bg-[#e8efff] text-[#2563eb]' },
+          { icon: WalletCards, label: 'Outstanding', value: formatCurrency(balances.reduce((sum, item) => sum + Math.max(0, item.balance), 0)), color: 'bg-[#fff3db] text-[#b45309]' },
+          { icon: ArrowLeftRight, label: 'Transactions', value: entries.length, color: 'bg-[#fce9df] text-[#b74a20]' },
+          { icon: FileCheck, label: 'Issued invoices', value: invoices.filter((invoice) => invoice.status === 'issued').length, color: 'bg-[#e4f2ec] text-[#267d68]' },
+        ].map(({ icon: Icon, label, value, color }) => (
+          <Card key={label} className="shadow-sm">
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${color}`}><Icon className="size-5" /></div>
+              <div><p className="text-2xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      <Card>
-        <CardHeader><CardTitle>Running balances</CardTitle></CardHeader>
+      <Card className="overflow-hidden shadow-sm">
+        <CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Running balances</CardTitle><p className="text-xs text-muted-foreground">Select an account to filter its transaction history.</p></CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {balances.map(({ customer, balance }) => (
             <button key={customer.id} className="flex items-center justify-between rounded-lg border p-3 text-left hover:bg-muted" onClick={() => setCustomerId(customer.id)}>
@@ -181,21 +195,18 @@ export default function LedgerPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-end justify-between gap-3">
-          <CardTitle>Transaction history</CardTitle>
+      <Card className="overflow-hidden shadow-sm">
+        <CardHeader className="flex-row flex-wrap items-end justify-between gap-3 border-b bg-muted/20">
+          <div><CardTitle className="text-base">Transaction history</CardTitle><p className="mt-1 text-xs text-muted-foreground">Invoices, payments and manual account entries.</p></div>
           <div className="flex flex-wrap gap-2">
-            <select className="h-8 rounded-lg border bg-background px-2 text-sm" value={customerId} onChange={(event) => setCustomerId(event.target.value)}>
-              <option value="all">All customers</option>
-              {customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
-            </select>
+            <Select value={customerId} onValueChange={setCustomerId}><SelectTrigger className="h-8 min-w-36 bg-background"><SelectValue placeholder="All customers" /></SelectTrigger><SelectContent><SelectItem value="all">All customers</SelectItem>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select>
             <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-36" />
             <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-36" />
           </div>
         </CardHeader>
         <CardContent className="px-0">
           <Table>
-            <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="bg-muted/40"><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
             <TableBody>
               {filtered.map((entry) => (
                 <TableRow key={entry.id}>
@@ -217,8 +228,8 @@ export default function LedgerPage() {
           <DialogHeader><DialogTitle>Manual ledger entry</DialogTitle></DialogHeader>
           <div className="space-y-3">
             {error && <p className="rounded-md bg-error-background p-2 text-sm text-error">{error}</p>}
-            <div className="space-y-1"><Label>Customer</Label><select className="h-9 w-full rounded-lg border bg-background px-3 text-sm" value={form.customerId} onChange={(event) => setForm({ ...form, customerId: event.target.value })}><option value="">Select customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></div>
-            <div className="space-y-1"><Label>Entry type</Label><select className="h-9 w-full rounded-lg border bg-background px-3 text-sm" value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value as 'manual_debit' | 'manual_credit' })}><option value="manual_debit">Debit</option><option value="manual_credit">Credit</option></select></div>
+            <div className="space-y-1"><Label>Customer</Label><Select value={form.customerId} onValueChange={(value) => setForm({ ...form, customerId: value })}><SelectTrigger className="h-9 w-full bg-background"><SelectValue placeholder="Select customer" /></SelectTrigger><SelectContent>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-1"><Label>Entry type</Label><Select value={form.type} onValueChange={(value) => setForm({ ...form, type: value as 'manual_debit' | 'manual_credit' })}><SelectTrigger className="h-9 w-full bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="manual_debit">Debit</SelectItem><SelectItem value="manual_credit">Credit</SelectItem></SelectContent></Select></div>
             <div className="space-y-1"><Label>Amount (paise)</Label><Input type="number" min="1" step="1" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} /></div>
             <div className="space-y-1"><Label>Date</Label><Input type="date" value={form.entryDate} onChange={(event) => setForm({ ...form, entryDate: event.target.value })} /></div>
             <div className="space-y-1"><Label>Description</Label><Textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></div>
@@ -226,6 +237,7 @@ export default function LedgerPage() {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4"><p className="text-xs text-muted-foreground">Quality Digital Signs · PrintFlow</p><p className="text-xs text-muted-foreground">Financial records and customer accounts.</p></footer>
+    </main>
   )
 }

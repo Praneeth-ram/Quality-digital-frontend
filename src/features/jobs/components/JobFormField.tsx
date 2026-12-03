@@ -21,7 +21,7 @@ export default function JobFormField({
     <div className="min-w-0 space-y-2">
       <label
         htmlFor={htmlFor}
-        className="text-sm font-medium"
+        className="text-sm font-semibold text-foreground"
       >
         {label}
 

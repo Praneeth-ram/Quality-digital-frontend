@@ -1,9 +1,5 @@
 import { Navigate } from 'react-router-dom'
-
-import {
-  Info,
-  Factory,
-} from 'lucide-react'
+import { Info, Factory } from 'lucide-react'
 
 import JobDetailsSheet from '@/features/jobs/components/JobDetailsSheet'
 
@@ -16,9 +12,12 @@ import ProductionToolbar from '../components/ProductionToolbar'
 import ProductionMachineGrid from '../components/ProductionMachineGrid'
 import ProductionQueueTable from '../components/ProductionQueueTable'
 import UnassignedJobsPanel from '../components/UnassignedJobsPanel'
-import OverdueProductionPanel from '../components/OverdueProductionPanel'
+import MachineDetailsDrawer from '../components/MachineDetailsDrawer'
+import type { MachineOverview } from '@/services/mock/productionservice'
+import { useState } from 'react'
 
 export default function ProductionFloorPage() {
+  const [selectedMachine, setSelectedMachine] = useState<MachineOverview | null>(null)
   const {
     user,
     now,
@@ -38,7 +37,6 @@ export default function ProductionFloorPage() {
     unassignedJobs,
     filteredUnassigned,
 
-    overdueJobs,
     metrics,
 
     filters,
@@ -62,12 +60,10 @@ export default function ProductionFloorPage() {
 
   return (
     <main className="min-w-0 space-y-6 pb-6">
-      <ProductionHeader
-        now={now}
-        canCreate={canAssign}
-      />
+      <ProductionHeader now={now} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#18211f] p-4 text-white">
+      {/* workspace banner intentionally omitted */}
+      {false && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#18211f] p-4 text-white">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-lg bg-white/10">
             <Factory className="size-5 text-[#f59a76]" />
@@ -89,16 +85,10 @@ export default function ProductionFloorPage() {
 
           Manually managed machine statuses
         </span>
-      </div>
+      </div>}
 
       <ProductionMetricsCards
         metrics={metrics}
-        selected={filters.machineStatus}
-        onSelect={(status) => {
-          changeView('machines')
-
-          updateFilter('machineStatus', status)
-        }}
       />
 
       <ProductionAttentionBar
@@ -155,6 +145,7 @@ export default function ProductionFloorPage() {
             now={now}
             canManage={canManageMachines}
             onViewJob={setSelectedJobId}
+            onViewMachine={setSelectedMachine}
             onReset={resetFilters}
           />
         </>
@@ -180,16 +171,19 @@ export default function ProductionFloorPage() {
         />
       )}
 
-      <OverdueProductionPanel
-        jobs={overdueJobs}
-        onViewJob={setSelectedJobId}
-      />
-
       <JobDetailsSheet
         job={selectedJob}
         user={user}
         machines={machines}
         onClose={() => setSelectedJobId(null)}
+      />
+
+      <MachineDetailsDrawer
+        overview={selectedMachine}
+        now={now}
+        canManage={canManageMachines}
+        onClose={() => setSelectedMachine(null)}
+        onViewJob={setSelectedJobId}
       />
 
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">

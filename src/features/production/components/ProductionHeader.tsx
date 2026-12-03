@@ -1,21 +1,11 @@
-import {
-  Factory,
-  Plus,
-  Clock3,
-} from 'lucide-react'
-
-import { Link } from 'react-router-dom'
-
-import { Button } from '@/components/ui/button'
+import { Factory, Clock3 } from 'lucide-react'
 
 interface ProductionHeaderProps {
   now: Date
-  canCreate: boolean
 }
 
 export default function ProductionHeader({
   now,
-  canCreate,
 }: ProductionHeaderProps) {
   const currentTime = new Intl.DateTimeFormat('en-IN', {
     hour: '2-digit',
@@ -53,14 +43,6 @@ export default function ProductionHeader({
           </span>
         </div>
 
-        {canCreate && (
-          <Button asChild>
-            <Link to="/jobs/create">
-              <Plus className="size-4" />
-              Create job
-            </Link>
-          </Button>
-        )}
       </div>
     </header>
   )

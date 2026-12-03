@@ -142,17 +142,22 @@ export default function CreateJobPage() {
           </p>
         </div>
 
-        <Button
+        <div className="flex items-center gap-2 self-start">
+          <span className="hidden rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
+            Production order · Draft
+          </span>
+          <Button
           variant="outline"
           disabled={!isDirty || isSubmitting}
           onClick={() => setConfirmation('reset')}
-        >
-          <RotateCcw className="size-4" />
-          Reset form
-        </Button>
+          >
+            <RotateCcw className="size-4" />
+            Reset form
+          </Button>
+        </div>
       </header>
 
-      <div className="flex items-start gap-3 rounded-xl border bg-card p-4">
+      <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
         <Info className="mt-0.5 size-5 shrink-0 text-[#2563eb]" />
 
         <div>
@@ -175,6 +180,13 @@ export default function CreateJobPage() {
           noValidate
           className="min-w-0 space-y-5"
         >
+          <div className="flex items-center justify-between rounded-xl border border-dashed bg-card px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold">Job details</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Complete the sections below to create a production order.</p>
+            </div>
+            <span className="text-xs font-medium text-muted-foreground">* Required</span>
+          </div>
           <JobFormSection
             step={1}
             title="Customer information"
@@ -216,6 +228,7 @@ export default function CreateJobPage() {
             >
               <Input
                 id="job-title"
+                className="h-10 bg-background px-3"
                 placeholder="e.g. Festival promotional banner"
                 maxLength={150}
                 aria-invalid={Boolean(errors.title)}
@@ -230,6 +243,7 @@ export default function CreateJobPage() {
             >
               <Textarea
                 id="job-description"
+                className="bg-background px-3"
                 placeholder="Describe the design, printing requirements and customer expectations..."
                 rows={4}
                 maxLength={1000}
@@ -257,6 +271,7 @@ export default function CreateJobPage() {
               >
                 <Input
                   id="job-quantity"
+                  className="h-10 bg-background px-3"
                   type="number"
                   min={1}
                   max={100000}
@@ -278,7 +293,7 @@ export default function CreateJobPage() {
                     >
                       <SelectTrigger
                         aria-label="Dimension unit"
-                        className="w-full"
+                        className="h-10 w-full bg-background px-3"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -309,6 +324,7 @@ export default function CreateJobPage() {
               >
                 <Input
                   id="job-width"
+                  className="h-10 bg-background px-3"
                   type="number"
                   min={0}
                   step="any"
@@ -328,6 +344,7 @@ export default function CreateJobPage() {
               >
                 <Input
                   id="job-height"
+                  className="h-10 bg-background px-3"
                   type="number"
                   min={0}
                   step="any"
@@ -394,7 +411,7 @@ export default function CreateJobPage() {
                 >
                   <SelectTrigger
                     aria-label="Select machine"
-                    className="w-full"
+                    className="h-10 w-full bg-background px-3"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -435,7 +452,7 @@ export default function CreateJobPage() {
                     >
                       <SelectTrigger
                         aria-label="Select operator"
-                        className="w-full"
+                        className="h-10 w-full bg-background px-3"
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -547,6 +564,7 @@ export default function CreateJobPage() {
             >
               <Input
                 id="job-due-date"
+                className="h-10 bg-background px-3"
                 type="date"
                 min={getBusinessDateKey()}
                 {...register('dueDate')}
@@ -617,6 +635,7 @@ export default function CreateJobPage() {
             >
               <Textarea
                 id="job-notes"
+                className="bg-background px-3"
                 rows={4}
                 maxLength={1000}
                 placeholder="Colour preferences, cutting instructions, packaging requirements..."
@@ -648,7 +667,7 @@ export default function CreateJobPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/95 p-4 shadow-lg backdrop-blur">
             <p className="text-xs text-muted-foreground">
               Fields marked with * are required.
             </p>

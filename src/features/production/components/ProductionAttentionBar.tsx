@@ -23,11 +23,13 @@ export default function ProductionAttentionBar({
   onViewUrgent,
 }: ProductionAttentionBarProps) {
   return (
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-labelledby="needs-attention" className="space-y-2">
+      <h2 id="needs-attention" className="text-sm font-semibold">Needs attention</h2>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <button
         type="button"
         onClick={onViewQueue}
-        className="flex items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
+        className="flex min-h-[80px] items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
       >
         <div className="flex size-10 items-center justify-center rounded-lg bg-muted">
           <ListOrdered className="size-5" />
@@ -47,7 +49,7 @@ export default function ProductionAttentionBar({
       <button
         type="button"
         onClick={onViewUnassigned}
-        className="flex items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
+        className="flex min-h-[80px] items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
       >
         <div className="flex size-10 items-center justify-center rounded-lg bg-[#fff3db] text-[#b45309]">
           <ClipboardList className="size-5" />
@@ -67,7 +69,7 @@ export default function ProductionAttentionBar({
       <button
         type="button"
         onClick={onViewUrgent}
-        className="flex items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
+        className="flex min-h-[80px] items-center gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary/50"
       >
         <div className="flex size-10 items-center justify-center rounded-lg bg-[#feecec] text-[#b91c1c]">
           <Flag className="size-5" />
@@ -84,7 +86,7 @@ export default function ProductionAttentionBar({
         </div>
       </button>
 
-      <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+      <div className="flex min-h-[80px] items-center gap-3 rounded-xl border bg-card p-4">
         <div className="flex size-10 items-center justify-center rounded-lg bg-[#feecec] text-[#b91c1c]">
           <AlertTriangle className="size-5" />
         </div>
@@ -98,6 +100,7 @@ export default function ProductionAttentionBar({
             Overdue production jobs
           </p>
         </div>
+      </div>
       </div>
     </section>
   )

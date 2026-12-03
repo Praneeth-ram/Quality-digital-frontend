@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 import type { Customer } from '@/types/customertypes'
+import CustomerQuickCreateDialog from './CustomerQuickCreateDialog'
 
 interface CustomerSelectionProps {
   customers: readonly Customer[]
@@ -117,6 +118,11 @@ export default function CustomerSelection({
                 <X className="size-4 text-muted-foreground" />
               </button>
             )}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-b bg-muted/20 px-3 py-2.5">
+            <p className="text-xs text-muted-foreground">New customer placing this order?</p>
+            <CustomerQuickCreateDialog customers={customers} onCreated={(customer) => { onChange(customer.id); setExpanded(false); setSearch('') }} />
           </div>
 
           <div className="max-h-64 overflow-y-auto">
