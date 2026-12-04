@@ -160,8 +160,9 @@ export default function LoginPage() {
               duration: 0.35,
               delay: 0.1,
             }}
-            className="w-full max-w-[420px] rounded-2xl border border-[#dbe3de] bg-card p-6 shadow-sm sm:p-8"
+            className="relative w-full max-w-[420px] overflow-hidden rounded-xl border border-[#dbe3de] bg-card p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)] sm:p-8"
           >
+            <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
             <LoginForm />
           </motion.div>
         </div>

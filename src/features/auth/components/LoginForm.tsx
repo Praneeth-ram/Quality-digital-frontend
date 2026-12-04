@@ -79,9 +79,9 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-7">
       {/* Heading */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <p className="text-xs font-semibold tracking-[0.18em] text-[#267d68] uppercase">
           Workspace access
         </p>
@@ -90,7 +90,7 @@ export default function LoginForm() {
           Welcome <span className="text-[#e96532]">back.</span>
         </h1>
 
-        <p className="text-sm leading-relaxed text-muted-foreground">
+        <p id="login-description" className="text-sm leading-relaxed text-muted-foreground">
           Sign in to manage your print jobs, production
           and business operations.
         </p>
@@ -100,6 +100,7 @@ export default function LoginForm() {
       <form
         noValidate
         onSubmit={handleSubmit(onSubmit)}
+        aria-describedby="login-description"
         className="space-y-5"
       >
         {/* Authentication error */}
@@ -133,7 +134,7 @@ export default function LoginForm() {
               aria-describedby={
                 errors.email ? 'email-error' : undefined
               }
-              className="h-12 bg-card pl-10"
+              className="h-12 bg-card pl-10 focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
               {...register('email', {
                 onChange: clearError,
               })}
@@ -171,7 +172,7 @@ export default function LoginForm() {
                   ? 'password-error'
                   : undefined
               }
-              className="h-12 bg-card pr-12 pl-10"
+              className="h-12 bg-card pr-12 pl-10 focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
               {...register('password', {
                 onChange: clearError,
               })}
@@ -185,7 +186,7 @@ export default function LoginForm() {
                   : 'Show password'
               }
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-3 flex size-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+              className="absolute top-1/2 right-3 flex size-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-[#267d68]/30"
               onClick={() =>
                 setShowPassword((previous) => !previous)
               }
@@ -212,7 +213,7 @@ export default function LoginForm() {
         <Button
           type="submit"
           disabled={isLoading}
-          className="h-12 w-full justify-between px-4 font-semibold"
+          className="group h-12 w-full justify-between bg-[#267d68] px-4 font-semibold text-white hover:bg-[#206b59] focus-visible:ring-2 focus-visible:ring-[#267d68]/30"
         >
           {isLoading ? (
             <>
@@ -233,7 +234,7 @@ export default function LoginForm() {
         <div className="h-px flex-1 bg-border" />
 
         <span className="text-xs text-muted-foreground">
-          Prototype access
+          Demo workspace
         </span>
 
         <div className="h-px flex-1 bg-border" />
@@ -252,7 +253,7 @@ export default function LoginForm() {
             </p>
 
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Access the Super Admin prototype without
+              Preview the production workspace without
               entering credentials manually.
             </p>
           </div>
@@ -265,7 +266,7 @@ export default function LoginForm() {
           onClick={handleDemoLogin}
           className="h-10 w-full"
         >
-          Continue as Shop Owner
+          Continue as Demo User
           <ArrowRight className="size-4" />
         </Button>
       </div>
