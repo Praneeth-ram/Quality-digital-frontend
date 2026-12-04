@@ -87,30 +87,51 @@ export default function PaymentsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-              <p className="text-xs text-white/60">
-                Monthly collections
-              </p>
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+                <p className="text-xs text-white/60">
+                  Monthly collections
+                </p>
 
-              <p className="mt-3 text-xl font-bold text-[#8fd5b9] tabular-nums">
-                {formatCurrency(
-                  data.metrics.receivedThisMonth,
-                )}
-              </p>
+                <p className="mt-3 text-xl font-bold text-[#8fd5b9] tabular-nums">
+                  {formatCurrency(
+                    data.metrics.receivedThisMonth,
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+                <p className="text-xs text-white/60">
+                  Pending collections
+                </p>
+
+                <p className="mt-3 text-xl font-bold text-[#f5bc7e] tabular-nums">
+                  {formatCurrency(
+                    data.metrics.outstanding,
+                  )}
+                </p>
+              </div>
             </div>
 
-            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-              <p className="text-xs text-white/60">
-                Pending collections
-              </p>
-
-              <p className="mt-3 text-xl font-bold text-[#f5bc7e] tabular-nums">
-                {formatCurrency(
-                  data.metrics.outstanding,
-                )}
-              </p>
-            </div>
+            {(() => {
+              const total = data.metrics.receivedThisMonth + data.metrics.outstanding
+              const pct = total > 0 ? Math.round((data.metrics.receivedThisMonth / total) * 100) : 100
+              return (
+                <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-2.5">
+                  <div className="flex items-center justify-between text-[11px] text-white/70">
+                    <span>Collection ratio</span>
+                    <span className="font-semibold text-[#8fd5b9] tabular-nums">{pct}% collected</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-[#267d68] transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         </div>
       </section>
@@ -118,7 +139,7 @@ export default function PaymentsPage() {
       <PaymentsOverview metrics={data.metrics} />
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="border-b p-4">
+        <div className="border-b bg-muted/20 p-4">
           <Tabs
             value={data.view}
             onValueChange={(value) =>
@@ -131,7 +152,7 @@ export default function PaymentsPage() {
 
                 Payment history
 
-                <span className="ml-1 text-xs text-muted-foreground">
+                <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                   {data.metrics.totalPayments}
                 </span>
               </TabsTrigger>
@@ -141,7 +162,13 @@ export default function PaymentsPage() {
 
                 Outstanding dues
 
-                <span className="ml-1 text-xs text-muted-foreground">
+                <span
+                  className={
+                    data.metrics.outstandingInvoiceCount > 0
+                      ? 'ml-1.5 rounded-full bg-[#fff3db] px-1.5 py-0.5 text-[11px] font-semibold text-[#b45309] tabular-nums'
+                      : 'ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums'
+                  }
+                >
                   {data.metrics.outstandingInvoiceCount}
                 </span>
               </TabsTrigger>

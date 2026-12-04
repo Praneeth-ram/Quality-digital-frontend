@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   ArrowLeft,
@@ -157,15 +158,15 @@ export default function CreateJobPage() {
         </div>
       </header>
 
-      <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] p-4">
-        <Info className="mt-0.5 size-5 shrink-0 text-[#2563eb]" />
+      <div className="flex items-start gap-3 rounded-xl border border-info/20 bg-info-background/40 p-4">
+        <Info className="mt-0.5 size-5 shrink-0 text-info" />
 
         <div>
-          <p className="text-sm font-medium">
+          <p className="text-sm font-semibold text-foreground">
             Production-first job entry
           </p>
 
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
             Capture customer requirements, print specifications,
             finishing instructions and delivery deadlines.
             Pricing and billing are managed separately.
@@ -173,20 +174,13 @@ export default function CreateJobPage() {
         </div>
       </div>
 
-      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <form
           id="create-job-form"
           onSubmit={onSubmit}
           noValidate
           className="min-w-0 space-y-5"
         >
-          <div className="flex items-center justify-between rounded-xl border border-dashed bg-card px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold">Job details</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Complete the sections below to create a production order.</p>
-            </div>
-            <span className="text-xs font-medium text-muted-foreground">* Required</span>
-          </div>
           <JobFormSection
             step={1}
             title="Customer information"
@@ -765,13 +759,13 @@ export default function CreateJobPage() {
       </div>
 
       {confirmation !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
             aria-describedby="confirmation-description"
-            className="w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg"
+            className="w-full max-w-md rounded-xl border bg-card p-6 shadow-lg"
           >
             <h2 id="confirmation-title" className="text-lg font-semibold">
               {confirmation === 'reset'
@@ -795,6 +789,7 @@ export default function CreateJobPage() {
 
               <Button
                 type="button"
+                variant="destructive"
                 onClick={() => {
                   if (confirmation === 'reset') {
                     resetForm()
@@ -828,7 +823,7 @@ export default function CreateJobPage() {
 }
 
 function toastUnsavedForm() {
-  window.alert(
+  toast.warning(
     'Save or discard the current job before opening the production floor.',
   )
 }

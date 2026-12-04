@@ -97,8 +97,8 @@ export default function CustomersPage() {
         onSelect={setFilter}
       />
 
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <div className="border-b p-4">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="border-b bg-muted/30 p-4">
           <div className="mb-4">
             <h2 className="font-semibold">
               Customer directory
@@ -154,6 +154,7 @@ export default function CustomersPage() {
 
             <Button
               variant="outline"
+              disabled={!search && filter === 'all'}
               onClick={resetFilters}
             >
               <RotateCcw className="size-4" />

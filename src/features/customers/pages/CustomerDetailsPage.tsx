@@ -196,17 +196,33 @@ export default function CustomerDetailsPage() {
                     </span>
                   )}
 
-                  <span className="rounded-md bg-[#e4f2ec] px-2 py-1 text-[11px] font-medium text-[#267d68]">
+                  <span
+                    className={
+                      customer.isActive
+                        ? 'rounded-md bg-[#e4f2ec] px-2 py-1 text-[11px] font-medium text-[#267d68]'
+                        : 'rounded-md bg-error-background px-2 py-1 text-[11px] font-medium text-error'
+                    }
+                  >
                     {customer.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
               </div>
             </div>
 
-            <Button onClick={() => setEditing(true)}>
-              <Pencil className="size-4" />
-              Edit customer
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => navigate('/jobs/create')}
+              >
+                <ClipboardList className="size-4" />
+                New job
+              </Button>
+
+              <Button onClick={() => setEditing(true)}>
+                <Pencil className="size-4" />
+                Edit customer
+              </Button>
+            </div>
           </div>
         </div>
 

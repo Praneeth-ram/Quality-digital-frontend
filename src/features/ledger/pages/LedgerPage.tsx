@@ -183,14 +183,47 @@ export default function LedgerPage() {
       </div>
 
       <Card className="overflow-hidden shadow-sm">
-        <CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Running balances</CardTitle><p className="text-xs text-muted-foreground">Select an account to filter its transaction history.</p></CardHeader>
-        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {balances.map(({ customer, balance }) => (
-            <button key={customer.id} className="flex items-center justify-between rounded-lg border p-3 text-left hover:bg-muted" onClick={() => setCustomerId(customer.id)}>
-              <span><span className="block font-medium">{customer.name}</span><span className="text-xs text-muted-foreground">Customer statement</span></span>
-              <span className="font-semibold">{formatCurrency(balance)}</span>
-            </button>
-          ))}
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 border-b bg-muted/20">
+          <div>
+            <CardTitle className="text-base">Running balances</CardTitle>
+            <p className="text-xs text-muted-foreground">Select an account to filter its transaction history.</p>
+          </div>
+          {customerId !== 'all' && (
+            <Button variant="ghost" size="sm" onClick={() => setCustomerId('all')}>
+              Show all accounts
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent className="grid gap-2.5 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+          {balances.map(({ customer, balance }) => {
+            const isSelected = customerId === customer.id
+            return (
+              <button
+                key={customer.id}
+                type="button"
+                className={`flex items-center justify-between rounded-lg border p-3 text-left transition-colors ${
+                  isSelected
+                    ? 'border-primary bg-accent/40 ring-1 ring-primary'
+                    : 'hover:bg-muted/60'
+                }`}
+                onClick={() => setCustomerId(isSelected ? 'all' : customer.id)}
+              >
+                <span className="min-w-0 pr-2">
+                  <span className="block truncate font-medium">{customer.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {balance > 0 ? 'Receivable' : 'Advance / Credit'}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 font-semibold tabular-nums ${
+                    balance > 0 ? 'text-foreground' : 'text-[#267d68]'
+                  }`}
+                >
+                  {formatCurrency(balance)}
+                </span>
+              </button>
+            )
+          })}
           {balances.length === 0 && <p className="text-sm text-muted-foreground">No outstanding customer balances.</p>}
         </CardContent>
       </Card>
@@ -208,15 +241,27 @@ export default function LedgerPage() {
           <Table>
             <TableHeader><TableRow className="bg-muted/40"><TableHead>Date</TableHead><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
             <TableBody>
-              {filtered.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell>{formatDate(entry.entryDate)}</TableCell>
-                  <TableCell>{customers.find((customer) => customer.id === entry.customerId)?.name ?? entry.customerId}</TableCell>
-                  <TableCell><Badge variant="outline">{entry.type.replace('_', ' ')}</Badge></TableCell>
-                  <TableCell>{entry.description}{entry.isAutomatic && <Badge variant="secondary" className="ml-2">Automatic</Badge>}</TableCell>
-                  <TableCell className="text-right font-medium">{formatCurrency(entry.type === 'payment' || entry.type === 'manual_credit' ? -entry.amount : entry.amount)}</TableCell>
-                </TableRow>
-              ))}
+              {filtered.map((entry) => {
+                const isCredit = entry.type === 'payment' || entry.type === 'manual_credit'
+                return (
+                  <TableRow key={entry.id}>
+                    <TableCell className="tabular-nums text-muted-foreground">{formatDate(entry.entryDate)}</TableCell>
+                    <TableCell className="font-medium">{customers.find((customer) => customer.id === entry.customerId)?.name ?? entry.customerId}</TableCell>
+                    <TableCell><Badge variant="outline" className="capitalize">{entry.type.replace('_', ' ')}</Badge></TableCell>
+                    <TableCell>
+                      <span>{entry.description}</span>
+                      {entry.isAutomatic ? (
+                        <Badge variant="secondary" className="ml-2">Auto</Badge>
+                      ) : (
+                        <Badge className="ml-2 border-transparent bg-[#fff3db] text-[#b45309] hover:bg-[#fff3db]">Manual</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className={`text-right font-semibold tabular-nums ${isCredit ? 'text-[#267d68]' : 'text-foreground'}`}>
+                      {formatCurrency(isCredit ? -entry.amount : entry.amount)}
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
               {filtered.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center text-muted-foreground">No ledger entries match the filters.</TableCell></TableRow>}
             </TableBody>
           </Table>
