@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { LogOut, ChevronsUpDown, ShieldAlert } from 'lucide-react'
+import {
+  LogOut,
+  ChevronsUpDown,
+  ShieldAlert,
+  Settings,
+} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 import {
@@ -131,11 +136,21 @@ export default function UserMenu({
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
+          onSelect={() => navigate('/settings')}
+          className="h-10 rounded-lg px-3"
+        >
+          <Settings className="size-4" />
+          Account Settings
+        </DropdownMenuItem>
+
+        <DropdownMenuSeparator />
+
+        <DropdownMenuItem
           onSelect={(event) => {
             event.preventDefault()
             setShowLogoutConfirmation(true)
           }}
-          className="mt-1 h-10 rounded-lg px-3 text-destructive focus:bg-[#e96532]/10 focus:text-[#c95125]"
+          className="h-10 rounded-lg px-3 text-red-400 focus:bg-red-500/10 focus:text-red-300"
         >
           <LogOut className="size-4" />
           <span className="font-medium">Sign out of workspace</span>

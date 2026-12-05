@@ -330,8 +330,9 @@ export default function InvoiceDetailsSheet({
               </p>
 
               <p className="text-xs">
-                GSTIN:{' '}
-                {customer.gstin || 'Not provided'}
+                {invoice.invoiceType === 'gst'
+                  ? `GSTIN: ${customer.gstin || 'Not provided'}`
+                  : 'Non-GST billing · GST not charged'}
               </p>
             </section>
 
@@ -462,12 +463,16 @@ export default function InvoiceDetailsSheet({
 
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">
-                  GST ({invoice.taxRate}%)
+                  {invoice.invoiceType === 'gst'
+                    ? `GST (${invoice.taxRate}%)`
+                    : 'Tax'}
                 </span>
 
                 <span>
                   {formatCurrency(
-                    invoice.taxAmount,
+                    invoice.invoiceType === 'gst'
+                      ? invoice.taxAmount
+                      : 0,
                   )}
                 </span>
               </div>

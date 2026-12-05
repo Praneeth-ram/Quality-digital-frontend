@@ -44,6 +44,7 @@ export function printInvoice(
   }
 
   const customer = invoice.customerSnapshot
+  const isGstInvoice = invoice.invoiceType === 'gst'
 
   const rows = invoice.lines
     .map(
@@ -121,7 +122,7 @@ export function printInvoice(
             margin: 0;
             color: #18211f;
             background: white;
-            font-family: Arial, sans-serif;
+            font-family: Arial, Helvetica, sans-serif;
             font-size: 12px;
           }
 
@@ -134,8 +135,28 @@ export function printInvoice(
             display: flex;
             justify-content: space-between;
             gap: 24px;
-            border-bottom: 3px solid #e96532;
-            padding-bottom: 22px;
+            border-bottom: 4px solid #267d68;
+            padding-bottom: 20px;
+          }
+
+          .brand-mark {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 6px 9px;
+            border-radius: 5px;
+            background: #267d68;
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 2px;
+          }
+
+          .invoice-label {
+            color: #b74a20;
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
           }
 
           h1 {
@@ -170,8 +191,15 @@ export function printInvoice(
 
           .panel {
             border: 1px solid #d9dfdb;
-            border-radius: 6px;
+            border-radius: 8px;
             padding: 15px;
+          }
+
+          .panel h2 {
+            color: #267d68;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
           }
 
           table {
@@ -181,7 +209,7 @@ export function printInvoice(
           }
 
           th {
-            background: #18211f;
+            background: #267d68;
             color: white;
             font-size: 10px;
             text-align: left;
@@ -229,7 +257,16 @@ export function printInvoice(
           .grand-total {
             font-size: 18px;
             font-weight: bold;
-            color: #b74a20;
+            color: #267d68;
+            border-bottom: 0;
+            padding-top: 14px;
+          }
+
+          .tax-note {
+            margin-top: 10px;
+            color: #59645f;
+            font-size: 10px;
+            text-align: right;
           }
 
           .notice {
@@ -289,6 +326,8 @@ export function printInvoice(
 
           <header class="header">
             <div>
+              <span class="brand-mark">PRINTFLOW</span>
+
               <h1>Quality Digital Signs</h1>
 
               <p class="muted">
@@ -301,17 +340,15 @@ export function printInvoice(
             </div>
 
             <div class="right">
-              <h2>
-                ${escapeHtml(
-                  INVOICE_TYPE_LABELS[
-                    invoice.invoiceType
-                  ],
-                )}
+              <div class="invoice-label">
+                ${escapeHtml(INVOICE_TYPE_LABELS[invoice.invoiceType])}
+              </div>
+
+              <h2 style="margin-top: 8px">
+                ${escapeHtml(invoice.invoiceNumber)}
               </h2>
 
-              <strong>
-                ${escapeHtml(invoice.invoiceNumber)}
-              </strong>
+              <p class="muted">Original invoice</p>
 
               <p>
                 Issued:
@@ -345,12 +382,7 @@ export function printInvoice(
                 Phone: ${escapeHtml(customer.phone)}
               </p>
 
-              <p>
-                GSTIN:
-                ${escapeHtml(
-                  customer.gstin || 'Not provided',
-                )}
-              </p>
+              ${isGstInvoice ? `<p>GSTIN: ${escapeHtml(customer.gstin || 'Not provided')}</p>` : '<p class="muted">Non-GST billing · GST not charged</p>'}
             </div>
 
             <div class="panel">
@@ -414,12 +446,12 @@ export function printInvoice(
 
             <div class="total-row">
               <span>
-                GST (${invoice.taxRate}%)
+                ${isGstInvoice ? `GST (${invoice.taxRate}%)` : 'Tax'}
               </span>
 
               <strong>
                 ${escapeHtml(
-                  formatCurrency(invoice.taxAmount),
+                  formatCurrency(isGstInvoice ? invoice.taxAmount : 0),
                 )}
               </strong>
             </div>
@@ -433,6 +465,10 @@ export function printInvoice(
                 )}
               </span>
             </div>
+
+            <p class="tax-note">
+              ${isGstInvoice ? 'GST included as shown above.' : 'This is a non-GST invoice. No GST has been charged.'}
+            </p>
           </section>
 
           ${

@@ -1,14 +1,29 @@
-import { useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { Download, FileSpreadsheet, BarChart3, WalletCards, AlertTriangle, BriefcaseBusiness } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useMemo, useState, type ReactNode } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import {
+  Activity,
+  BarChart3,
+  Boxes,
+  CalendarDays,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  IndianRupee,
+  Package,
+  RefreshCcw,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import StatusBadge from '@/components/shared/StatusBadge'
 import { useAuthStore } from '@/stores/authStore'
 import { useJobStore } from '@/stores/jobStore'
 import { useCustomerStore } from '@/stores/customerStore'
@@ -17,9 +32,29 @@ import { useInventoryStore } from '@/stores/inventoryStore'
 import { useFinanceStore } from '@/stores/financeStore'
 import { formatCurrency, formatDate } from '@/lib/formatters'
 import { JOB_STATUS_LABELS } from '@/config/business'
+import type { JobStatus } from '@/types/jobtypes'
 
-interface ReportRow {
-  [key: string]: string | number
+type Tab = 'overview' | 'jobs' | 'machines' | 'customers' | 'inventory' | 'billing'
+type DatePreset = 'today' | 'yesterday' | '7d' | '30d' | 'month' | 'last-month' | 'all' | 'custom'
+type Row = Record<string, string | number>
+
+const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
+  { id: 'overview', label: 'Overview', icon: BarChart3 },
+  { id: 'jobs', label: 'Jobs', icon: FileText },
+  { id: 'machines', label: 'Machine Performance', icon: Wrench },
+  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'inventory', label: 'Inventory', icon: Package },
+  { id: 'billing', label: 'Billing & Collections', icon: IndianRupee },
+]
+
+function inRange(value: string, from: string, to: string) {
+  const day = value.slice(0, 10)
+  return (!from || day >= from) && (!to || day <= to)
+}
+
+function Stat({ label, value, icon: Icon, tone = 'green' }: { label: string; value: string | number; icon: LucideIcon; tone?: 'green' | 'orange' | 'red' }) {
+  const tones = { green: 'bg-[#e4f2ec] text-[#247B63]', orange: 'bg-[#fce9df] text-[#b74a20]', red: 'bg-[#feecec] text-[#dc2626]' }
+  return <Card className="shadow-sm"><CardContent className="flex items-center gap-3 p-4"><div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tones[tone]}`}><Icon className="size-[18px]" /></div><div className="min-w-0"><p className="truncate text-lg font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></CardContent></Card>
 }
 
 export default function ReportsPage() {
@@ -31,178 +66,157 @@ export default function ReportsPage() {
   const transactions = useInventoryStore((state) => state.transactions)
   const invoices = useFinanceStore((state) => state.invoices)
   const payments = useFinanceStore((state) => state.payments)
+  const allocations = useFinanceStore((state) => state.allocations)
+  const navigate = useNavigate()
 
+  const [tab, setTab] = useState<Tab>('overview')
+  const [preset, setPreset] = useState<DatePreset>('all')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [customerId, setCustomerId] = useState('all')
   const [machineId, setMachineId] = useState('all')
-  const [status, setStatus] = useState('all')
-  const [performancePeriod, setPerformancePeriod] = useState('all')
+  const [status, setStatus] = useState<JobStatus | 'all'>('all')
+  const [product, setProduct] = useState('all')
 
   if (!user) return <Navigate to="/login" replace />
   if (user.role !== 'super_admin') return <Navigate to="/unauthorized" replace />
 
-  const filteredJobs = useMemo(() => jobs.filter((job) => {
-    if (customerId !== 'all' && job.customerId !== customerId) return false
-    if (machineId !== 'all' && job.machineId !== machineId) return false
-    if (status !== 'all' && job.status !== status) return false
-    if (from && job.createdAt.slice(0, 10) < from) return false
-    if (to && job.createdAt.slice(0, 10) > to) return false
-    return true
-  }), [jobs, customerId, machineId, status, from, to])
+  const products = [...new Set(jobs.map((job) => job.productId))]
+  const effectiveDates = useMemo(() => {
+    if (preset === 'all' || preset === 'custom') return { from, to }
+    const now = new Date()
+    const end = new Date(now)
+    const start = new Date(now)
+    if (preset === 'today') { start.setHours(0, 0, 0, 0) }
+    if (preset === 'yesterday') { start.setDate(start.getDate() - 1); end.setDate(end.getDate() - 1) }
+    if (preset === '7d') start.setDate(start.getDate() - 6)
+    if (preset === '30d') start.setDate(start.getDate() - 29)
+    if (preset === 'month') start.setDate(1)
+    if (preset === 'last-month') { start.setMonth(start.getMonth() - 1, 1); end.setDate(0) }
+    return { from: start.toISOString().slice(0, 10), to: end.toISOString().slice(0, 10) }
+  }, [preset, from, to])
 
-  const statusData = useMemo(() => Object.entries(JOB_STATUS_LABELS).map(([key, label]) => ({
-    name: label,
-    jobs: filteredJobs.filter((job) => job.status === key).length,
-  })), [filteredJobs])
+  const filteredJobs = useMemo(() => jobs.filter((job) =>
+    (customerId === 'all' || job.customerId === customerId) &&
+    (machineId === 'all' || job.machineId === machineId) &&
+    (status === 'all' || job.status === status) &&
+    (product === 'all' || job.productId === product) &&
+    inRange(job.createdAt, effectiveDates.from, effectiveDates.to),
+  ), [jobs, customerId, machineId, status, product, effectiveDates])
 
-  const performanceJobs = useMemo(() => {
-    if (performancePeriod === 'all') return filteredJobs
-    const days = performancePeriod === '7d' ? 7 : performancePeriod === '30d' ? 30 : 90
-    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
-    return filteredJobs.filter((job) => new Date(job.createdAt).getTime() >= cutoff)
-  }, [filteredJobs, performancePeriod])
+  const issuedInvoices = invoices.filter((invoice) => invoice.status === 'issued' && inRange(invoice.issuedAt ?? invoice.createdAt, effectiveDates.from, effectiveDates.to))
+  const paid = allocations.filter((allocation) => issuedInvoices.some((invoice) => invoice.id === allocation.invoiceId)).reduce((sum, allocation) => sum + allocation.amount, 0)
+  const invoiced = issuedInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0)
+  const outstanding = Math.max(0, invoiced - paid)
+  const completed = filteredJobs.filter((job) => job.status === 'completed' || job.status === 'delivered')
+  const active = filteredJobs.filter((job) => job.status !== 'completed' && job.status !== 'delivered')
+  const overdue = active.filter((job) => job.dueDate.slice(0, 10) < new Date().toISOString().slice(0, 10))
+  const activeFilterCount = [customerId, machineId, status, product].filter((value) => value !== 'all').length + (preset !== 'all' ? 1 : 0)
 
-  const machineData = useMemo(() => machines.map((machine) => {
-    const machineJobs = performanceJobs.filter((job) => job.machineId === machine.id)
-    const completedJobs = machineJobs.filter((job) => job.status === 'completed' || job.status === 'delivered')
-    const turnaround = completedJobs.map((job) => (new Date(job.completedAt ?? job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 86400000)
-    return {
-    name: machine.name,
-    jobs: machineJobs.length,
-    completed: completedJobs.length,
-    active: machineJobs.filter((job) => !['completed', 'delivered'].includes(job.status)).length,
-    overdue: machineJobs.filter((job) => !['completed', 'delivered'].includes(job.status) && job.dueDate < new Date().toISOString()).length,
-    turnaround: turnaround.length ? turnaround.reduce((sum, value) => sum + value, 0) / turnaround.length : 0,
-  }}), [machines, performanceJobs])
+  const reset = () => { setPreset('all'); setFrom(''); setTo(''); setCustomerId('all'); setMachineId('all'); setStatus('all'); setProduct('all') }
+  const customerName = (id: string) => customers.find((customer) => customer.id === id)?.name ?? id
+  const machineName = (id: string | null) => machines.find((machine) => machine.id === id)?.name ?? 'Unassigned'
 
-  const customerReport = useMemo(() => customers.map((customer) => {
-    const customerJobs = filteredJobs.filter((job) => job.customerId === customer.id)
-    return { name: customer.name, jobs: customerJobs.length, completed: customerJobs.filter((job) => job.status === 'completed' || job.status === 'delivered').length, active: customerJobs.filter((job) => !['completed', 'delivered'].includes(job.status)).length }
-  }).filter((row) => row.jobs > 0).sort((a, b) => b.jobs - a.jobs).slice(0, 8), [customers, filteredJobs])
-
-  const consumedMaterials = useMemo(() => transactions.filter((transaction) => transaction.type === 'stock_out').reduce<Record<string, number>>((result, transaction) => { result[transaction.inventoryItemId] = (result[transaction.inventoryItemId] ?? 0) + transaction.quantity; return result }, {}), [transactions])
-
-  const issuedInvoices = invoices.filter((invoice) => invoice.status === 'issued')
-  const revenue = issuedInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0)
-  const paid = payments.reduce((sum, payment) => sum + payment.amount, 0)
-  const outstanding = Math.max(0, revenue - paid)
-  const overdue = filteredJobs.filter((job) => job.status !== 'delivered' && job.status !== 'completed' && job.dueDate < new Date().toISOString()).length
-
-  function downloadCsv(filename: string, rows: ReportRow[]) {
-    if (rows.length === 0) return
-    const headers = Object.keys(rows[0])
-    const csvRows = [
-      headers,
-      ...rows.map((row) => headers.map((header) => String(row[header] ?? ''))),
-    ]
-    const csv = csvRows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = filename
-    anchor.click()
-    URL.revokeObjectURL(url)
+  function rowsForExport(): Row[] {
+    if (tab === 'jobs' || tab === 'overview') return filteredJobs.map((job) => ({ 'Job ID': job.jobNumber, Customer: customerName(job.customerId), Machine: machineName(job.machineId), Status: JOB_STATUS_LABELS[job.status], 'Created date': formatDate(job.createdAt), 'Due date': formatDate(job.dueDate) }))
+    if (tab === 'machines') return machines.map((machine) => { const list = filteredJobs.filter((job) => job.machineId === machine.id); const done = list.filter((job) => job.status === 'completed' || job.status === 'delivered').length; return { Machine: machine.name, 'Assigned jobs': list.length, Completed: done, Active: list.length - done, 'Completion rate': list.length ? `${Math.round(done / list.length * 100)}%` : 'N/A' } })
+    if (tab === 'customers') return customers.map((customer) => { const list = filteredJobs.filter((job) => job.customerId === customer.id); return { Customer: customer.name, Type: customer.type, Jobs: list.length, Completed: list.filter((job) => job.status === 'completed' || job.status === 'delivered').length } }).filter((row) => row.Jobs > 0)
+    if (tab === 'inventory') return transactions.filter((transaction) => inRange(transaction.createdAt, effectiveDates.from, effectiveDates.to)).map((transaction) => ({ Material: inventory.find((item) => item.id === transaction.inventoryItemId)?.name ?? transaction.inventoryItemId, Movement: transaction.type, Quantity: transaction.quantity, Date: formatDate(transaction.createdAt) }))
+    return issuedInvoices.map((invoice) => ({ Invoice: invoice.invoiceNumber, Customer: customerName(invoice.customerId), Type: invoice.invoiceType, Status: invoice.status, Total: invoice.totalAmount }))
   }
 
-  function exportJobsCsv() {
-    downloadCsv('job-report.csv', filteredJobs.map((job) => ({
-      'Job number': job.jobNumber,
-      Customer: customers.find((customer) => customer.id === job.customerId)?.name ?? job.customerId,
-      Machine: machines.find((machine) => machine.id === job.machineId)?.name ?? '',
-      Status: JOB_STATUS_LABELS[job.status],
-      'Due date': formatDate(job.dueDate),
-      'Created date': formatDate(job.createdAt),
-    })))
+  function downloadCsv() {
+    const rows = rowsForExport(); if (!rows.length) return
+    const headers = Object.keys(rows[0]); const csv = [headers, ...rows.map((row) => headers.map((key) => String(row[key] ?? '')))].map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(',')).join('\n')
+    const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); anchor.download = `quality-digital-${tab}-${new Date().toISOString().slice(0, 10)}.csv`; anchor.click()
   }
 
-  async function exportExcel() {
-    const { Workbook } = await import('exceljs')
-    const workbook = new Workbook()
-    const sheet = workbook.addWorksheet('Reports')
-    sheet.addRow(['Report', 'Value'])
-    sheet.addRow(['Revenue', revenue])
-    sheet.addRow(['Payments', paid])
-    sheet.addRow(['Outstanding', outstanding])
-    sheet.addRow([])
-    sheet.addRow(['Job', 'Customer', 'Machine', 'Status', 'Due date'])
-    for (const job of filteredJobs) {
-      sheet.addRow([
-        job.jobNumber,
-        customers.find((customer) => customer.id === job.customerId)?.name ?? job.customerId,
-        machines.find((machine) => machine.id === job.machineId)?.name ?? '',
-        JOB_STATUS_LABELS[job.status],
-        formatDate(job.dueDate),
-      ])
-    }
-    const buffer = await workbook.xlsx.writeBuffer()
-    const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'quality-digital-reports.xlsx'
-    anchor.click()
-    URL.revokeObjectURL(url)
+  async function downloadExcel() {
+    const { Workbook } = await import('exceljs'); const rows = rowsForExport(); if (!rows.length) return
+    const workbook = new Workbook(); const sheet = workbook.addWorksheet('Report'); const headers = Object.keys(rows[0]); sheet.addRow(headers); rows.forEach((row) => sheet.addRow(headers.map((key) => row[key]))); sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } }; sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '247B63' } }; sheet.columns.forEach((column) => { column.width = 18 })
+    const buffer = await workbook.xlsx.writeBuffer(); const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(new Blob([buffer])); anchor.download = `quality-digital-${tab}-${new Date().toISOString().slice(0, 10)}.xlsx`; anchor.click()
   }
 
-  return (
-    <main className="min-w-0 space-y-6 pb-6">
-      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div><div className="flex items-center gap-2"><BarChart3 className="size-4 text-primary" /><span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Performance and analytics</span></div><h1 className="mt-2 text-3xl font-bold tracking-tight">Reporting &amp; Filters</h1><p className="mt-2 text-sm text-muted-foreground">Review operational performance, financial health and stock movement.</p></div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={exportJobsCsv}><Download className="size-4" /> Export CSV</Button>
-          <Button onClick={exportExcel}><FileSpreadsheet className="size-4" /> Excel</Button>
-        </div>
-      </header>
+  const statusData = Object.entries(JOB_STATUS_LABELS).map(([key, label]) => ({ name: label, jobs: filteredJobs.filter((job) => job.status === key).length }))
+  const machineData = machines.map((machine) => { const list = filteredJobs.filter((job) => job.machineId === machine.id); const done = list.filter((job) => job.status === 'completed' || job.status === 'delivered').length; return { name: machine.name, jobs: list.length, completed: done, active: list.length - done, rate: list.length ? Math.round(done / list.length * 100) : 0 } })
+  const customerData = customers.map((customer) => { const list = filteredJobs.filter((job) => job.customerId === customer.id); return { ...customer, jobs: list.length, completed: list.filter((job) => job.status === 'completed' || job.status === 'delivered').length } }).filter((customer) => customer.jobs > 0).sort((a, b) => b.jobs - a.jobs)
+  const stockMovements = transactions.filter((transaction) => inRange(transaction.createdAt, effectiveDates.from, effectiveDates.to))
+  const completionData = [{ name: 'Completed', value: completed.length }, { name: 'Active', value: active.length }]
+  const paymentData = [{ name: 'Paid', value: paid }, { name: 'Outstanding', value: outstanding }]
+  const trends = useMemo(() => {
+    const buckets = new Map<string, { created: number; completed: number }>()
+    filteredJobs.forEach((job) => {
+      const key = job.createdAt.slice(0, 7)
+      const current = buckets.get(key) ?? { created: 0, completed: 0 }
+      current.created += 1
+      if (job.completedAt) current.completed += 1
+      buckets.set(key, current)
+    })
+    return [...buckets.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, values]) => ({ month, ...values }))
+  }, [filteredJobs])
+  const machineTurnaround = machineData.map((machine) => {
+    const list = filteredJobs.filter((job) => job.machineId === machines.find((item) => item.name === machine.name)?.id && (job.completedAt || job.status === 'delivered'))
+    const days = list.map((job) => (new Date(job.completedAt ?? job.updatedAt).getTime() - new Date(job.createdAt).getTime()) / 86400000)
+    return { name: machine.name, days: days.length ? Number((days.reduce((sum, day) => sum + day, 0) / days.length).toFixed(1)) : 0 }
+  })
+  const customerVolume = customerData.slice(0, 8).map((customer) => ({ name: customer.name, jobs: customer.jobs }))
+  const customerTypeData = [{ name: 'Regular', value: customers.filter((customer) => customer.type === 'regular').length }, { name: 'One-time', value: customers.filter((customer) => customer.type === 'one_time').length }]
+  const inventoryData = inventory.map((item) => ({ name: item.name, received: stockMovements.filter((movement) => movement.inventoryItemId === item.id && movement.type === 'stock_in').reduce((sum, movement) => sum + movement.quantity, 0), issued: stockMovements.filter((movement) => movement.inventoryItemId === item.id && movement.type === 'stock_out').reduce((sum, movement) => sum + movement.quantity, 0) })).filter((item) => item.received || item.issued).slice(0, 10)
+  const billingTypeData = ['individual', 'daily', 'periodic'].map((type) => ({ name: type, value: issuedInvoices.filter((invoice) => invoice.billingType === type).reduce((sum, invoice) => sum + invoice.totalAmount, 0) }))
+  const invoicePaymentData = ['paid', 'partial', 'unpaid'].map((paymentStatus) => ({ name: paymentStatus, value: issuedInvoices.filter((invoice) => { const allocated = allocations.filter((allocation) => allocation.invoiceId === invoice.id).reduce((sum, allocation) => sum + allocation.amount, 0); return paymentStatus === 'paid' ? allocated >= invoice.totalAmount : paymentStatus === 'partial' ? allocated > 0 && allocated < invoice.totalAmount : allocated === 0 }).length }))
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          ['Revenue', formatCurrency(revenue)],
-          ['Payments', formatCurrency(paid)],
-          ['Outstanding', formatCurrency(outstanding)],
-          ['Completed', String(filteredJobs.filter((job) => job.status === 'completed' || job.status === 'delivered').length)],
-          ['Overdue', String(overdue)],
-        ].map(([label, value], index) => { const Icon = [WalletCards, WalletCards, WalletCards, BriefcaseBusiness, AlertTriangle][index]; const color = ['bg-[#e4f2ec] text-[#267d68]', 'bg-[#e8efff] text-[#2563eb]', 'bg-[#fce9df] text-[#b74a20]', 'bg-[#e8efff] text-[#2563eb]', 'bg-[#feecec] text-[#b91c1c]'][index]; return <Card key={label} className="shadow-sm"><CardContent className="flex items-center gap-3 p-4"><div className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${color}`}><Icon className="size-5" /></div><div><p className="text-xl font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></CardContent></Card> })}
-      </div>
+  return <main className="min-w-0 space-y-4 pb-6">
+    <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase"><BarChart3 className="size-4 text-primary" /> Performance and analytics</div><h1 className="mt-1 text-2xl font-bold tracking-tight">Reports &amp; Analytics</h1><p className="mt-1 text-sm text-muted-foreground">Monitor operational performance, financial health and inventory activity.</p></div><DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline"><Download className="size-4" /> Export report</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onClick={downloadCsv}><FileText className="size-4" /> Export CSV</DropdownMenuItem><DropdownMenuItem onClick={downloadExcel}><FileSpreadsheet className="size-4" /> Export Excel</DropdownMenuItem></DropdownMenuContent></DropdownMenu></header>
 
-      <Card className="shadow-sm">
-        <CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Report filters</CardTitle><p className="text-xs text-muted-foreground">Adjust the reporting period and operational scope.</p></CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Select value={customerId} onValueChange={setCustomerId}><SelectTrigger className="h-8 min-w-36 bg-background"><SelectValue placeholder="All customers" /></SelectTrigger><SelectContent><SelectItem value="all">All customers</SelectItem>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select>
-          <Select value={machineId} onValueChange={setMachineId}><SelectTrigger className="h-8 min-w-36 bg-background"><SelectValue placeholder="All machines" /></SelectTrigger><SelectContent><SelectItem value="all">All machines</SelectItem>{machines.map((machine) => <SelectItem key={machine.id} value={machine.id}>{machine.name}</SelectItem>)}</SelectContent></Select>
-          <Select value={status} onValueChange={setStatus}><SelectTrigger className="h-8 min-w-36 bg-background"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{Object.entries(JOB_STATUS_LABELS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select>
-          <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-36" />
-          <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-36" />
-        </CardContent>
-      </Card>
+    <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-2 shadow-sm"><div className="flex min-w-0 flex-1 gap-1 overflow-x-auto">{tabs.filter((item) => item.id !== 'billing').map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setTab(id)} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${tab === id ? 'bg-[#e4f2ec] text-[#247B63]' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}><Icon className="size-4" />{label}</button>)}{user.role === 'super_admin' && <button type="button" onClick={() => setTab('billing')} className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${tab === 'billing' ? 'bg-[#e4f2ec] text-[#247B63]' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}><IndianRupee className="size-4" />Billing &amp; Collections</button>}</div></section>
 
-      <nav aria-label="Report sections" className="sticky top-0 z-10 flex gap-1 overflow-x-auto rounded-lg border bg-card p-1 shadow-sm">
-        {[['overview', 'Overview'], ['machine-performance', 'Machine performance'], ['customer-activity', 'Customers & inventory']].map(([id, label]) => <a key={id} href={`#${id}`} className="shrink-0 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{label}</a>)}
-      </nav>
+    <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-sm"><div className="flex items-center gap-2 text-xs font-semibold"><CalendarDays className="size-4 text-primary" />Reporting period</div><Select value={preset} onValueChange={(value) => setPreset(value as DatePreset)}><SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All time</SelectItem><SelectItem value="today">Today</SelectItem><SelectItem value="yesterday">Yesterday</SelectItem><SelectItem value="7d">Last 7 days</SelectItem><SelectItem value="30d">Last 30 days</SelectItem><SelectItem value="month">This month</SelectItem><SelectItem value="last-month">Last month</SelectItem><SelectItem value="custom">Custom range</SelectItem></SelectContent></Select>{preset === 'custom' && <><Input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-8 w-36" /><Input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-8 w-36" /></>}{tab !== 'inventory' && tab !== 'billing' && <Select value={customerId} onValueChange={setCustomerId}><SelectTrigger className="h-8 w-40"><SelectValue placeholder="All customers" /></SelectTrigger><SelectContent><SelectItem value="all">All customers</SelectItem>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select>}{['jobs', 'machines'].includes(tab) && <Select value={machineId} onValueChange={setMachineId}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All machines" /></SelectTrigger><SelectContent><SelectItem value="all">All machines</SelectItem>{machines.map((machine) => <SelectItem key={machine.id} value={machine.id}>{machine.name}</SelectItem>)}</SelectContent></Select>}{tab === 'jobs' && <><Select value={status} onValueChange={(value) => setStatus(value as JobStatus | 'all')}><SelectTrigger className="h-32 w-36"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{Object.entries(JOB_STATUS_LABELS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select><Select value={product} onValueChange={setProduct}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All products" /></SelectTrigger><SelectContent><SelectItem value="all">All products</SelectItem>{products.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></>}{activeFilterCount > 0 && <span className="rounded-full bg-[#fce9df] px-2 py-1 text-[11px] font-medium text-[#b74a20]">{activeFilterCount} filters</span>}<Button variant="ghost" size="sm" onClick={reset}><RefreshCcw className="size-3.5" /> Reset</Button></section>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-3 text-xs"><span><b>{filteredJobs.length}</b> jobs · <b>{customerReport.length}</b> customers · <b>{machines.length}</b> machines in the selected scope</span><span className="text-muted-foreground">{from || 'All dates'} {to ? `– ${to}` : ''}</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/20 bg-primary/[0.04] px-4 py-2 text-xs"><span><b>{filteredJobs.length}</b> jobs · <b>{customerData.length}</b> customers · <b>{machines.length}</b> machines</span><span className="text-muted-foreground">{effectiveDates.from || 'All dates'}{effectiveDates.to ? ` – ${effectiveDates.to}` : ''}</span></div>
 
-      <div id="overview" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
-        <Card className="shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Jobs by status</CardTitle></CardHeader><CardContent className="h-72 pt-5"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#E96532" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
-        <Card className="shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Jobs by machine</CardTitle></CardHeader><CardContent className="h-72 pt-5"><ResponsiveContainer width="100%" height="100%"><BarChart data={machineData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#267D68" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></CardContent></Card>
-      </div>
+    {tab === 'overview' && <><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total jobs" value={filteredJobs.length} icon={FileText} /><Stat label="Completed jobs" value={completed.length} icon={Activity} /><Stat label="Active jobs" value={active.length} icon={Wrench} tone="orange" /><Stat label="Overdue jobs" value={overdue.length} icon={Activity} tone="red" /></div>{user.role === 'super_admin' && <div className="grid gap-3 sm:grid-cols-3"><Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} /><Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} /><Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" /></div>}<div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Jobs by lifecycle status"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#ED783E" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Machine workload"><ResponsiveContainer width="100%" height="100%"><BarChart data={machineData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#247B63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Completion distribution"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={completionData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>{completionData.map((entry, index) => <Cell key={entry.name} fill={index ? '#ED783E' : '#247B63'} />)}</Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer></ChartCard><ChartCard title="Job creation versus completion"><ResponsiveContainer width="100%" height="100%"><LineChart data={trends}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Line dataKey="created" name="Created" stroke="#ED783E" strokeWidth={2} /><Line dataKey="completed" name="Completed" stroke="#247B63" strokeWidth={2} /></LineChart></ResponsiveContainer></ChartCard>{user.role === 'super_admin' && <ChartCard title="Billing and collection"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>{paymentData.map((entry, index) => <Cell key={entry.name} fill={index ? '#ED783E' : '#247B63'} />)}</Pie><Tooltip formatter={(value) => formatCurrency(Number(value))} /><Legend /></PieChart></ResponsiveContainer></ChartCard>}</div></>}
 
-      <Card id="machine-performance" className="scroll-mt-4 overflow-hidden shadow-sm">
-        <CardHeader className="flex-row flex-wrap items-start justify-between gap-3 border-b bg-muted/20"><div><CardTitle className="text-base">Machine performance</CardTitle><p className="mt-1 text-xs text-muted-foreground">Productivity, completion, overdue work, and average turnaround.</p></div><Select value={performancePeriod} onValueChange={setPerformancePeriod}><SelectTrigger className="h-8 w-36 bg-background"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All time</SelectItem><SelectItem value="7d">Last 7 days</SelectItem><SelectItem value="30d">Last 30 days</SelectItem><SelectItem value="90d">Last 90 days</SelectItem></SelectContent></Select></CardHeader>
-        <CardContent className="p-0"><div className="overflow-x-auto"><Table><TableHeader><TableRow className="bg-muted/40"><TableHead>Machine</TableHead><TableHead className="text-right">Total jobs</TableHead><TableHead className="text-right">Completed</TableHead><TableHead className="text-right">Active</TableHead><TableHead className="text-right">Overdue</TableHead><TableHead className="text-right">Avg. turnaround</TableHead></TableRow></TableHeader><TableBody>{machineData.map((machine) => <TableRow key={machine.name}><TableCell className="font-medium">{machine.name}</TableCell><TableCell className="text-right tabular-nums">{machine.jobs}</TableCell><TableCell className="text-right font-medium text-[#267d68] tabular-nums">{machine.completed}</TableCell><TableCell className="text-right tabular-nums">{machine.active}</TableCell><TableCell className="text-right font-medium text-[#b91c1c] tabular-nums">{machine.overdue}</TableCell><TableCell className="text-right text-xs tabular-nums">{machine.turnaround ? `${machine.turnaround.toFixed(1)} days` : '—'}</TableCell></TableRow>)}</TableBody></Table></div></CardContent>
-      </Card>
+    {tab !== 'overview' && <><ReportTabKpis tab={tab} jobs={filteredJobs.length} active={active.length} completed={completed.length} delivered={filteredJobs.filter((job) => job.status === 'delivered').length} overdue={overdue.length} machines={machines.length} assigned={machineData.reduce((sum, item) => sum + item.jobs, 0)} customerCount={customerData.length} customerJobs={customerData.reduce((sum, item) => sum + item.jobs, 0)} inventoryCount={inventory.length} lowStock={inventory.filter((item) => item.currentStock > 0 && item.currentStock <= item.minimumStock).length} outOfStock={inventory.filter((item) => item.currentStock <= 0).length} stockTransactions={stockMovements.length} invoiced={invoiced} paid={paid} outstanding={outstanding} /><ReportTabVisuals tab={tab} statusData={statusData} trends={trends} machineData={machineData} machineTurnaround={machineTurnaround} customerVolume={customerVolume} customerTypeData={customerTypeData} inventoryData={inventoryData} billingTypeData={billingTypeData} invoicePaymentData={invoicePaymentData} /></>}
+    {tab === 'jobs' && <ReportCard title="Job performance" icon={FileText}><div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>Job ID</TableHead><TableHead>Customer</TableHead><TableHead>Machine</TableHead><TableHead>Status</TableHead><TableHead>Created</TableHead><TableHead>Due</TableHead></TableRow></TableHeader><TableBody>{filteredJobs.map((job) => <TableRow key={job.id} className={job.status !== 'completed' && job.status !== 'delivered' && job.dueDate < new Date().toISOString() ? 'bg-red-50/50' : ''}><TableCell className="font-mono text-xs text-primary">{job.jobNumber}</TableCell><TableCell>{customerName(job.customerId)}</TableCell><TableCell>{machineName(job.machineId)}</TableCell><TableCell><StatusBadge status={job.status} /></TableCell><TableCell>{formatDate(job.createdAt)}</TableCell><TableCell>{formatDate(job.dueDate)}</TableCell></TableRow>)}{!filteredJobs.length && <Empty colSpan={6} label="No jobs match the filters." />}</TableBody></Table></div></ReportCard>}
 
-      <div id="customer-activity" className="grid scroll-mt-4 gap-4 lg:grid-cols-2">
-        <Card id="customer-report" className="scroll-mt-4 overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Customer activity</CardTitle><p className="text-xs text-muted-foreground">Jobs and completion status by customer.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Customer</TableHead><TableHead className="text-right">Jobs</TableHead><TableHead className="text-right">Active</TableHead><TableHead className="text-right">Completed</TableHead></TableRow></TableHeader><TableBody>{customerReport.map((row) => <TableRow key={row.name}><TableCell className="font-medium">{row.name}</TableCell><TableCell className="text-right tabular-nums">{row.jobs}</TableCell><TableCell className="text-right tabular-nums">{row.active}</TableCell><TableCell className="text-right text-[#267d68] tabular-nums">{row.completed}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card>
-        <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Inventory consumption</CardTitle><p className="text-xs text-muted-foreground">Material issued against production work.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Material</TableHead><TableHead>Unit</TableHead><TableHead className="text-right">Consumed</TableHead></TableRow></TableHeader><TableBody>{Object.entries(consumedMaterials).map(([itemId, quantity]) => { const item = inventory.find((entry) => entry.id === itemId); return <TableRow key={itemId}><TableCell className="font-medium">{item?.name ?? itemId}</TableCell><TableCell className="text-xs text-muted-foreground">{item?.unit ?? '—'}</TableCell><TableCell className="text-right font-medium tabular-nums">{quantity}</TableCell></TableRow> })}</TableBody></Table></CardContent></Card>
-      </div>
+    {tab === 'machines' && <ReportCard title="Machine performance" icon={Wrench}><Table><TableHeader><TableRow><TableHead>Machine</TableHead><TableHead className="text-right">Assigned jobs</TableHead><TableHead className="text-right">Completed</TableHead><TableHead className="text-right">Active</TableHead><TableHead>Completion rate</TableHead></TableRow></TableHeader><TableBody>{machineData.map((machine) => <TableRow key={machine.name}><TableCell className="font-medium">{machine.name}</TableCell><TableCell className="text-right">{machine.jobs}</TableCell><TableCell className="text-right text-[#247B63]">{machine.completed}</TableCell><TableCell className="text-right">{machine.active}</TableCell><TableCell><div className="flex items-center gap-2"><div className="h-2 w-24 rounded-full bg-muted"><div className="h-2 rounded-full bg-[#247B63]" style={{ width: `${machine.rate}%` }} /></div><span className="text-xs">{machine.jobs ? `${machine.rate}%` : 'N/A'}</span></div></TableCell></TableRow>)}</TableBody></Table></ReportCard>}
 
-      <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Billing and collection report</CardTitle><p className="text-xs text-muted-foreground">Invoice status and collection position for the reporting workspace.</p></CardHeader><CardContent className="p-0"><Table><TableHeader><TableRow><TableHead>Status</TableHead><TableHead className="text-right">Invoices</TableHead><TableHead className="text-right">Value</TableHead></TableRow></TableHeader><TableBody>{(['draft', 'issued', 'paid', 'partial', 'unpaid'] as const).map((invoiceStatus) => { const rows = invoices.filter((invoice) => invoice.status === invoiceStatus); return <TableRow key={invoiceStatus}><TableCell className="font-medium capitalize">{invoiceStatus === 'partial' ? 'Partially paid' : invoiceStatus}</TableCell><TableCell className="text-right tabular-nums">{rows.length}</TableCell><TableCell className="text-right font-medium tabular-nums">{formatCurrency(rows.reduce((sum, invoice) => sum + invoice.totalAmount, 0))}</TableCell></TableRow> })}</TableBody></Table></CardContent></Card>
+    {tab === 'customers' && <ReportCard title="Customer activity and performance" icon={Users}><Table><TableHeader><TableRow><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Jobs</TableHead><TableHead className="text-right">Completed</TableHead>{user.role === 'super_admin' && <TableHead className="text-right">Invoiced</TableHead>}</TableRow></TableHeader><TableBody>{customerData.map((customer) => <TableRow key={customer.id} className="cursor-pointer" onClick={() => navigate(`/customers/${customer.id}`)}><TableCell className="font-medium">{customer.name}</TableCell><TableCell className="capitalize">{customer.type.replace('_', ' ')}</TableCell><TableCell className="text-right">{customer.jobs}</TableCell><TableCell className="text-right text-[#247B63]">{customer.completed}</TableCell>{user.role === 'super_admin' && <TableCell className="text-right">{formatCurrency(issuedInvoices.filter((invoice) => invoice.customerId === customer.id).reduce((sum, invoice) => sum + invoice.totalAmount, 0))}</TableCell>}</TableRow>)}{!customerData.length && <Empty colSpan={5} label="No customer activity in this period." />}</TableBody></Table></ReportCard>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Job report</CardTitle><p className="text-xs text-muted-foreground">Latest jobs in the selected reporting scope.</p></CardHeader><CardContent className="px-0"><Table><TableHeader><TableRow className="bg-muted/40"><TableHead>Job</TableHead><TableHead>Customer</TableHead><TableHead>Status</TableHead><TableHead>Due</TableHead></TableRow></TableHeader><TableBody>{filteredJobs.slice(0, 12).map((job) => <TableRow key={job.id}><TableCell>{job.jobNumber}</TableCell><TableCell>{customers.find((customer) => customer.id === job.customerId)?.name ?? job.customerId}</TableCell><TableCell>{JOB_STATUS_LABELS[job.status]}</TableCell><TableCell>{formatDate(job.dueDate)}</TableCell></TableRow>)}{filteredJobs.length === 0 && <TableRow><TableCell colSpan={4} className="h-20 text-center text-muted-foreground">No jobs match the filters.</TableCell></TableRow>}</TableBody></Table></CardContent></Card>
-        <Card className="overflow-hidden shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-base">Stock movement</CardTitle><p className="text-xs text-muted-foreground">Recent inventory changes and current balance.</p></CardHeader><CardContent className="px-0"><Table><TableHeader><TableRow className="bg-muted/40"><TableHead>Material</TableHead><TableHead>Movement</TableHead><TableHead>Quantity</TableHead><TableHead>Balance</TableHead></TableRow></TableHeader><TableBody>{transactions.slice(0, 12).map((transaction) => { const item = inventory.find((entry) => entry.id === transaction.inventoryItemId); return <TableRow key={transaction.id}><TableCell>{item?.name ?? transaction.inventoryItemId}</TableCell><TableCell>{transaction.type.replace('_', ' ')}</TableCell><TableCell>{transaction.quantity}</TableCell><TableCell>{transaction.newStock}</TableCell></TableRow> })}{transactions.length === 0 && <TableRow><TableCell colSpan={4} className="h-20 text-center text-muted-foreground">No stock movements recorded.</TableCell></TableRow>}</TableBody></Table></CardContent></Card>
-      </div>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4"><p className="text-xs text-muted-foreground">Quality Digital Signs · PrintFlow</p><p className="text-xs text-muted-foreground">Operational and financial reporting.</p></footer>
-    </main>
-  )
+    {tab === 'inventory' && <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]"><div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1"><Stat label="Total materials" value={inventory.length} icon={Boxes} /><Stat label="Low-stock materials" value={inventory.filter((item) => item.currentStock > 0 && item.currentStock <= item.minimumStock).length} icon={Package} tone="orange" /><Stat label="Out of stock" value={inventory.filter((item) => item.currentStock <= 0).length} icon={Package} tone="red" /></div><ReportCard title="Stock movement history" icon={Package}><Table><TableHeader><TableRow><TableHead>Material</TableHead><TableHead>Movement</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead>Date</TableHead></TableRow></TableHeader><TableBody>{stockMovements.map((movement) => <TableRow key={movement.id}><TableCell>{inventory.find((item) => item.id === movement.inventoryItemId)?.name ?? movement.inventoryItemId}</TableCell><TableCell className="capitalize">{movement.type.replace('_', ' ')}</TableCell><TableCell className="text-right">{movement.quantity}</TableCell><TableCell>{formatDate(movement.createdAt)}</TableCell></TableRow>)}{!stockMovements.length && <Empty colSpan={4} label="No stock movements in this period." />}</TableBody></Table></ReportCard></div>}
+
+    {tab === 'billing' && user.role === 'super_admin' && <><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} /><Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} /><Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" /><Stat label="Collection rate" value={invoiced ? `${Math.round(paid / invoiced * 100)}%` : 'N/A'} icon={Activity} /></div><ReportCard title="Invoice summary" icon={IndianRupee}><Table><TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead>Customer</TableHead><TableHead>Type</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Total</TableHead></TableRow></TableHeader><TableBody>{issuedInvoices.map((invoice) => <TableRow key={invoice.id}><TableCell className="font-mono text-xs">{invoice.invoiceNumber}</TableCell><TableCell>{customerName(invoice.customerId)}</TableCell><TableCell>{invoice.invoiceType === 'gst' ? 'GST' : 'Non-GST'}</TableCell><TableCell>Issued</TableCell><TableCell className="text-right font-medium">{formatCurrency(invoice.totalAmount)}</TableCell></TableRow>)}{!issuedInvoices.length && <Empty colSpan={5} label="No issued invoices in this period." />}</TableBody></Table></ReportCard></>}
+
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t pt-4 text-xs text-muted-foreground"><span>Quality Digital Signs · PrintFlow</span><span>Operational and financial reporting</span></footer>
+  </main>
+}
+
+function ReportCard({ title, icon: Icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
+  return <Card className="overflow-hidden shadow-sm"><CardHeader className="flex-row items-center gap-2 border-b bg-muted/20 py-3"><Icon className="size-4 text-primary" /><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent className="p-0">{children}</CardContent></Card>
+}
+
+function ChartCard({ title, children }: { title: string; children: ReactNode }) {
+  return <Card className="shadow-sm"><CardHeader className="py-3"><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent className="h-[280px] pt-1">{children}</CardContent></Card>
+}
+
+function ReportTabKpis({ tab, jobs, active, completed, delivered, overdue, machines, assigned, customerCount, customerJobs, inventoryCount, lowStock, outOfStock, stockTransactions, invoiced, paid, outstanding }: { tab: Tab; jobs: number; active: number; completed: number; delivered: number; overdue: number; machines: number; assigned: number; customerCount: number; customerJobs: number; inventoryCount: number; lowStock: number; outOfStock: number; stockTransactions: number; invoiced: number; paid: number; outstanding: number }) {
+  if (tab === 'jobs') return <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><Stat label="Total jobs" value={jobs} icon={FileText} /><Stat label="Active jobs" value={active} icon={Wrench} tone="orange" /><Stat label="Completed jobs" value={completed} icon={Activity} /><Stat label="Delivered jobs" value={delivered} icon={Activity} /><Stat label="Overdue jobs" value={overdue} icon={Activity} tone="red" /><Stat label="Avg turnaround" value="N/A" icon={CalendarDays} /></div>
+  if (tab === 'machines') return <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-6"><Stat label="Total machines" value={machines} icon={Wrench} /><Stat label="Assigned jobs" value={assigned} icon={FileText} /><Stat label="Completed jobs" value={completed} icon={Activity} /><Stat label="Active jobs" value={active} icon={Wrench} tone="orange" /><Stat label="Overdue jobs" value={overdue} icon={Activity} tone="red" /><Stat label="Completion rate" value={assigned ? `${Math.round(completed / assigned * 100)}%` : 'N/A'} icon={Activity} /></div>
+  if (tab === 'customers') return <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total customers" value={customerCount} icon={Users} /><Stat label="Regular customers" value="—" icon={Users} /><Stat label="One-time customers" value="—" icon={Users} /><Stat label="Total customer jobs" value={customerJobs} icon={FileText} /></div>
+  if (tab === 'inventory') return <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total materials" value={inventoryCount} icon={Boxes} /><Stat label="Low-stock materials" value={lowStock} icon={Package} tone="orange" /><Stat label="Out of stock" value={outOfStock} icon={Package} tone="red" /><Stat label="Stock transactions" value={stockTransactions} icon={Activity} /></div>
+  return <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} /><Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} /><Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" /><Stat label="Collection rate" value={invoiced ? `${Math.round(paid / invoiced * 100)}%` : 'N/A'} icon={Activity} /></div>
+}
+
+function ReportTabVisuals({ tab, statusData, trends, machineData, machineTurnaround, customerVolume, customerTypeData, inventoryData, billingTypeData, invoicePaymentData }: { tab: Tab; statusData: { name: string; jobs: number }[]; trends: { month: string; created: number; completed: number }[]; machineData: { name: string; jobs: number; completed: number; active: number }[]; machineTurnaround: { name: string; days: number }[]; customerVolume: { name: string; jobs: number }[]; customerTypeData: { name: string; value: number }[]; inventoryData: { name: string; received: number; issued: number }[]; billingTypeData: { name: string; value: number }[]; invoicePaymentData: { name: string; value: number }[] }) {
+  const colors = ['#247B63', '#ED783E', '#16A34A', '#D97706']
+  if (tab === 'jobs') return <div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Jobs by lifecycle status"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#ED783E" /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Creation versus completion trends"><ResponsiveContainer width="100%" height="100%"><LineChart data={trends}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Line dataKey="created" name="Created" stroke="#ED783E" /><Line dataKey="completed" name="Completed" stroke="#247B63" /></LineChart></ResponsiveContainer></ChartCard></div>
+  if (tab === 'machines') return <div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Completed versus active by machine"><ResponsiveContainer width="100%" height="100%"><BarChart data={machineData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="completed" fill="#247B63" /><Bar dataKey="active" fill="#ED783E" /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Average turnaround by machine"><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={machineTurnaround}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis dataKey="name" type="category" width={90} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="days" name="Days" fill="#247B63" /></BarChart></ResponsiveContainer></ChartCard></div>
+  if (tab === 'customers') return <div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Customer order volume"><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={customerVolume}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} /><YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="jobs" fill="#247B63" /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Regular versus one-time customers"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={customerTypeData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78}>{customerTypeData.map((entry, index) => <Cell key={entry.name} fill={colors[index]} />)}</Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer></ChartCard></div>
+  if (tab === 'inventory') return <div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Stock received versus issued"><ResponsiveContainer width="100%" height="100%"><BarChart data={inventoryData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Bar dataKey="received" fill="#247B63" /><Bar dataKey="issued" fill="#ED783E" /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Material consumption"><ResponsiveContainer width="100%" height="100%"><BarChart layout="vertical" data={inventoryData}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" /><YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 10 }} /><Tooltip /><Bar dataKey="issued" name="Issued" fill="#ED783E" /></BarChart></ResponsiveContainer></ChartCard></div>
+  if (tab === 'billing') return <div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Paid, partially paid and unpaid invoices"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={invoicePaymentData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78}>{invoicePaymentData.map((entry, index) => <Cell key={entry.name} fill={colors[index]} />)}</Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer></ChartCard><ChartCard title="Billing type values"><ResponsiveContainer width="100%" height="100%"><BarChart data={billingTypeData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Bar dataKey="value" fill="#247B63" /></BarChart></ResponsiveContainer></ChartCard></div>
+  return null
+}
+
+function Empty({ colSpan, label }: { colSpan: number; label: string }) {
+  return <TableRow><TableCell colSpan={colSpan} className="h-24 text-center text-sm text-muted-foreground">{label}</TableCell></TableRow>
 }

@@ -62,7 +62,7 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Production',
     items: [
       {
-        label: 'Job Management & Tracking',
+        label: 'Jobs',
         path: '/jobs',
         icon: ClipboardList,
         roles: managementRoles,
@@ -102,7 +102,7 @@ export const navigationGroups: NavigationGroup[] = [
         enabled: true,
       },
       {
-        label: 'Stock & Inventory Management',
+        label: 'Inventory',
         path: '/inventory',
         icon: Package,
         roles: ownerOnly,
@@ -114,14 +114,14 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Finance',
     items: [
       {
-        label: 'Pricing Management (Super-Admin Only)',
+        label: 'Pricing',
         path: '/pricing',
         icon: Tags,
         roles: ownerOnly,
         enabled: true,
       },
       {
-        label: 'Billing & Invoicing',
+        label: 'Billing & Invoices',
         path: '/invoices',
         icon: Receipt,
         roles: ownerOnly,
@@ -135,7 +135,7 @@ export const navigationGroups: NavigationGroup[] = [
         enabled: true,
       },
       {
-        label: 'Tally / B2B Ledger & Outstanding Dues',
+        label: 'B2B Ledger',
         path: '/ledger',
         icon: BookOpen,
         roles: ownerOnly,
@@ -147,14 +147,14 @@ export const navigationGroups: NavigationGroup[] = [
     label: 'Insights',
     items: [
       {
-        label: 'Reporting & Filters',
+        label: 'Reports',
         path: '/reports',
         icon: ChartNoAxesCombined,
         roles: ownerOnly,
         enabled: true,
       },
       {
-        label: 'Activity',
+        label: 'Activity Log',
         path: '/activity',
         icon: Activity,
         roles: allRoles,
@@ -163,10 +163,10 @@ export const navigationGroups: NavigationGroup[] = [
     ],
   },
   {
-    label: 'Administration',
+    label: 'Management',
     items: [
       {
-        label: 'Team Management',
+        label: 'Team',
         path: '/team',
         icon: ShieldCheck,
         roles: ownerOnly,

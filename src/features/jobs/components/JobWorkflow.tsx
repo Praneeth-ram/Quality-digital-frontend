@@ -3,6 +3,7 @@ import { Check, Circle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import { JOB_STATUS_LABELS } from '@/config/business'
+import { catalogueService } from '@/services/mock/catalogueservice'
 
 import {
   JOB_STATUSES,
@@ -17,6 +18,18 @@ export default function JobWorkflow({
   job,
 }: JobWorkflowProps) {
   const currentIndex = JOB_STATUSES.indexOf(job.status)
+
+  function formatTimestamp(value: string) {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZone: 'Asia/Kolkata',
+    }).format(new Date(value))
+  }
 
   return (
     <section className="rounded-xl border bg-card p-4">
@@ -39,6 +52,14 @@ export default function JobWorkflow({
 
           const isCompleted =
             index < currentIndex && !isSkipped
+
+          const historyEntry = job.statusHistory.find(
+            (history) => history.newStatus === status,
+          )
+
+          const actor = historyEntry
+            ? catalogueService.getUserById(historyEntry.changedBy)
+            : undefined
 
           return (
             <div
@@ -78,7 +99,7 @@ export default function JobWorkflow({
                 )}
               </div>
 
-              <div className="pt-1">
+              <div className="min-w-0 pt-1">
                 <p
                   className={cn(
                     'text-xs font-medium',
@@ -95,6 +116,16 @@ export default function JobWorkflow({
                   <p className="mt-0.5 text-[11px] text-muted-foreground">
                     Current stage
                   </p>
+                )}
+
+                {historyEntry && (isCompleted || isCurrent) && (
+                  <div className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                    <p>
+                      {actor?.name ?? 'Unknown user'}
+                      {actor?.role && ` · ${actor.role.replace('_', ' ')}`}
+                    </p>
+                    <p>{formatTimestamp(historyEntry.changedAt)}</p>
+                  </div>
                 )}
 
                 {isSkipped && (
