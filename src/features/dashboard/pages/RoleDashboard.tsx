@@ -1,13 +1,16 @@
 import { Navigate, useNavigate } from 'react-router-dom'
-import { ClipboardList, Printer, Truck, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardList, Clock3, PackageCheck, Printer, Truck, Users } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import StatusBadge from '@/components/shared/StatusBadge'
 import { useAuthStore } from '@/stores/authStore'
 import { useJobStore } from '@/stores/jobStore'
 import { useCustomerStore } from '@/stores/customerStore'
 import { useMachineStore } from '@/stores/machineStore'
+import { formatDate, formatDateTime } from '@/lib/formatters'
+
+const closedStatuses = ['completed', 'delivered']
 
 export default function RoleDashboard() {
   const user = useAuthStore((state) => state.user)
@@ -24,26 +27,68 @@ export default function RoleDashboard() {
 
   if (user.role === 'operator') {
     const assigned = jobs.filter((job) => job.operatorId === user.id)
-    const active = assigned.filter((job) => !['completed', 'delivered'].includes(job.status))
+    const active = assigned.filter((job) => !closedStatuses.includes(job.status))
     const completed = assigned.filter((job) => job.status === 'completed' || job.status === 'delivered')
+    const today = new Date().toISOString().slice(0, 10)
+    const dueToday = active.filter((job) => job.dueDate.slice(0, 10) === today)
+    const overdue = active.filter((job) => job.dueDate.slice(0, 10) < today)
+    const currentJob = active.find((job) => job.status === 'processing') ?? active.find((job) => job.status === 'accepted')
+    const queue = [...active].sort((first, second) => new Date(first.dueDate).getTime() - new Date(second.dueDate).getTime()).slice(0, 8)
+
     return (
-      <main className="space-y-6">
-        <header><p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Operator workspace</p><h1 className="mt-1 font-heading text-2xl font-bold">Assigned Jobs</h1></header>
-        <div className="grid gap-3 sm:grid-cols-3"><Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Assigned</p><p className="mt-2 text-2xl font-bold">{assigned.length}</p></CardContent></Card><Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Active</p><p className="mt-2 text-2xl font-bold">{active.length}</p></CardContent></Card><Card><CardContent className="pt-4"><p className="text-xs text-muted-foreground">Completed</p><p className="mt-2 text-2xl font-bold">{completed.length}</p></CardContent></Card></div>
-        <Card><CardContent className="flex flex-wrap items-center justify-between gap-4 pt-5"><div className="flex items-center gap-3"><div className="flex size-10 items-center justify-center rounded-lg bg-accent text-accent-foreground"><Printer className="size-5" /></div><div><p className="font-semibold">Production floor</p><p className="text-xs text-muted-foreground">View only jobs assigned to you and update permitted transitions.</p></div></div><Button onClick={() => navigate('/production')}>Open production</Button></CardContent></Card>
-        <Card><CardContent className="pt-5"><p className="font-semibold">Recent assigned jobs</p><div className="mt-3 space-y-2">{assigned.slice(0, 8).map((job) => <button key={job.id} className="flex w-full items-center justify-between rounded-lg border p-3 text-left hover:bg-muted" onClick={() => navigate('/production')}><span><span className="block font-medium">{job.jobNumber}</span><span className="text-xs text-muted-foreground">{job.title}</span></span><span className="text-xs uppercase">{job.status}</span></button>)}{assigned.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No jobs are assigned to you.</p>}</div></CardContent></Card>
+      <main className="min-w-0 space-y-6 pb-6">
+        <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Operator workspace</p>
+            <h1 className="mt-1 font-heading text-2xl font-bold">Welcome back, {user.name.split(' ')[0]}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Your assigned production work for today.</p>
+          </div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-2 rounded-full bg-[#247b63]" /> Production floor operational</div>
+        </header>
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <OperatorStat label="Assigned jobs" value={assigned.length} icon={ClipboardList} />
+          <OperatorStat label="In progress" value={active.length} icon={Printer} tone="orange" />
+          <OperatorStat label="Due today" value={dueToday.length} icon={Clock3} tone={overdue.length ? 'red' : 'orange'} />
+          <OperatorStat label="Completed jobs" value={completed.length} icon={CheckCircle2} tone="green" />
+        </div>
+
+        {(overdue.length > 0 || active.some((job) => job.status === 'assigned')) && (
+          <Card className="border-[#f2c7b5] bg-[#fffaf7] shadow-sm">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#fce9df] text-[#b74a20]"><AlertTriangle className="size-5" /></div>
+                <div><p className="font-semibold">Needs attention</p><p className="mt-1 text-xs text-muted-foreground">{overdue.length > 0 ? `${overdue.length} overdue job${overdue.length === 1 ? '' : 's'}` : 'Assigned jobs are waiting for acceptance.'}</p></div>
+              </div>
+              <Button variant="outline" onClick={() => navigate('/production')}>View production queue</Button>
+            </CardContent>
+          </Card>
+        )}
+
+        <div className="grid gap-4 lg:grid-cols-[1.05fr_1.95fr]">
+          <Card className="shadow-sm">
+            <CardHeader className="border-b bg-muted/20"><CardTitle className="text-sm">Current job</CardTitle></CardHeader>
+            <CardContent className="p-5">
+              {currentJob ? <><div className="flex items-start justify-between gap-3"><div><p className="font-mono text-xs text-primary">{currentJob.jobNumber}</p><h2 className="mt-1 font-semibold">{currentJob.title}</h2></div><StatusBadge status={currentJob.status} /></div><div className="mt-5 space-y-3 text-xs"><div className="flex justify-between gap-3"><span className="text-muted-foreground">Customer</span><span className="font-medium">{customers.find((customer) => customer.id === currentJob.customerId)?.name ?? 'Unknown'}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Machine</span><span className="font-medium">{machines.find((machine) => machine.id === currentJob.machineId)?.name ?? 'Not assigned'}</span></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Due</span><span className="font-medium">{formatDate(currentJob.dueDate)}</span></div></div><Button className="mt-5 w-full" onClick={() => navigate('/production')}>Open production floor</Button></> : <div className="py-6 text-center"><PackageCheck className="mx-auto size-8 text-[#247b63]" /><p className="mt-3 text-sm font-semibold">No job currently in production</p><p className="mt-1 text-xs text-muted-foreground">Select a job from your queue to begin.</p></div>}
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden shadow-sm">
+            <CardHeader className="border-b bg-muted/20"><div className="flex items-center justify-between gap-3"><CardTitle className="text-sm">My production queue</CardTitle><Button variant="ghost" size="sm" onClick={() => navigate('/production')}>View all</Button></div></CardHeader>
+            <CardContent className="p-0">{queue.length ? <div>{queue.map((job) => <button key={job.id} type="button" onClick={() => navigate('/production')} className="flex w-full items-center justify-between gap-3 border-b px-4 py-3 text-left transition-colors last:border-0 hover:bg-muted/40"><div className="min-w-0"><p className="font-mono text-xs font-semibold text-primary">{job.jobNumber}</p><p className="mt-1 truncate text-sm font-medium">{job.title}</p><p className="mt-1 text-xs text-muted-foreground">{customers.find((customer) => customer.id === job.customerId)?.name ?? 'Unknown customer'} · Due {formatDate(job.dueDate)}</p></div><StatusBadge status={job.status} /></button>)}</div> : <div className="p-8 text-center"><CheckCircle2 className="mx-auto size-8 text-[#247b63]" /><p className="mt-3 text-sm font-semibold">Queue clear</p><p className="mt-1 text-xs text-muted-foreground">You have no active production jobs.</p></div>}</CardContent>
+          </Card>
+        </div>
+
+        <Card className="shadow-sm"><CardHeader className="border-b bg-muted/20"><CardTitle className="text-sm">Recently completed</CardTitle></CardHeader><CardContent className="divide-y p-0">{completed.slice(0, 5).map((job) => <div key={job.id} className="flex items-center justify-between gap-3 px-4 py-3"><div><p className="font-mono text-xs text-primary">{job.jobNumber}</p><p className="mt-1 text-xs text-muted-foreground">{job.title}</p></div><p className="text-xs text-muted-foreground">{formatDateTime(job.updatedAt)}</p></div>)}{completed.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Completed jobs will appear here.</p>}</CardContent></Card>
       </main>
     )
   }
 
-  const activeJobs = jobs.filter((job) => !['completed', 'delivered'].includes(job.status)).length
-  return (
-    <main className="space-y-6">
-      <header><p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Administrative workspace</p><h1 className="mt-1 font-heading text-2xl font-bold">Operations Overview</h1></header>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[['Active jobs', activeJobs, ClipboardList], ['Customers', customers.length, Users], ['Machines', machines.filter((machine) => machine.isActive).length, Printer], ['Deliveries', jobs.filter((job) => job.status === 'completed').length, Truck]] .map(([label, value, Icon]) => { const IconComponent = Icon as typeof ClipboardList; return <Card key={String(label)}><CardContent className="flex items-center justify-between pt-4"><div><p className="text-xs text-muted-foreground">{String(label)}</p><p className="mt-2 text-2xl font-bold">{String(value)}</p></div><IconComponent className="size-5 text-muted-foreground" /></CardContent></Card> })}
-      </div>
-      <div className="grid gap-3 md:grid-cols-3"><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Jobs</p><p className="text-xs text-muted-foreground">Create and manage work</p></div><Button variant="outline" onClick={() => navigate('/jobs')}>Open</Button></CardContent></Card><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Customers</p><p className="text-xs text-muted-foreground">Manage accounts</p></div><Button variant="outline" onClick={() => navigate('/customers')}>Open</Button></CardContent></Card><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Deliveries</p><p className="text-xs text-muted-foreground">Track fulfillment</p></div><Button variant="outline" onClick={() => navigate('/deliveries')}>Open</Button></CardContent></Card></div>
-    </main>
-  )
+  const activeJobs = jobs.filter((job) => !closedStatuses.includes(job.status)).length
+  return <main className="space-y-6"><header><p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Administrative workspace</p><h1 className="mt-1 font-heading text-2xl font-bold">Operations Overview</h1></header><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[['Active jobs', activeJobs, ClipboardList], ['Customers', customers.length, Users], ['Machines', machines.filter((machine) => machine.isActive).length, Printer], ['Deliveries', jobs.filter((job) => job.status === 'completed').length, Truck]].map(([label, value, Icon]) => { const IconComponent = Icon as typeof ClipboardList; return <Card key={String(label)}><CardContent className="flex items-center justify-between pt-4"><div><p className="text-xs text-muted-foreground">{String(label)}</p><p className="mt-2 text-2xl font-bold">{String(value)}</p></div><IconComponent className="size-5 text-muted-foreground" /></CardContent></Card> })}</div><div className="grid gap-3 md:grid-cols-3"><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Jobs</p><p className="text-xs text-muted-foreground">Create and manage work</p></div><Button variant="outline" onClick={() => navigate('/jobs')}>Open</Button></CardContent></Card><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Customers</p><p className="text-xs text-muted-foreground">Manage accounts</p></div><Button variant="outline" onClick={() => navigate('/customers')}>Open</Button></CardContent></Card><Card><CardContent className="flex flex-wrap items-center justify-between gap-3 pt-5"><div><p className="font-semibold">Deliveries</p><p className="text-xs text-muted-foreground">Track fulfillment</p></div><Button variant="outline" onClick={() => navigate('/deliveries')}>Open</Button></CardContent></Card></div></main>
+}
+
+function OperatorStat({ label, value, icon: Icon, tone = 'green' }: { label: string; value: number; icon: typeof Printer; tone?: 'green' | 'orange' | 'red' }) {
+  const styles = { green: 'bg-[#e4f2ec] text-[#247b63]', orange: 'bg-[#fce9df] text-[#b74a20]', red: 'bg-[#feecec] text-[#dc2626]' }
+  return <Card className="shadow-sm"><CardContent className="flex items-center justify-between gap-3 p-4"><div><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-bold tabular-nums">{value}</p></div><div className={`flex size-10 items-center justify-center rounded-lg ${styles[tone]}`}><Icon className="size-5" /></div></CardContent></Card>
 }
