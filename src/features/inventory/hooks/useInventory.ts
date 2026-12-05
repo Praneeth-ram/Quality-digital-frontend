@@ -17,6 +17,11 @@ export type InventoryFilter =
   | 'all'
   | StockStatus
 
+export type InventorySort =
+  | 'name'
+  | 'stock_low'
+  | 'updated'
+
 export function useInventory() {
   const user = useAuthStore((state) => state.user)
 
@@ -41,6 +46,8 @@ export function useInventory() {
 
   const [category, setCategory] =
     useState<InventoryCategory | 'all'>('all')
+
+  const [sort, setSort] = useState<InventorySort>('name')
 
   const [page, setPage] = useState(1)
 
@@ -112,8 +119,12 @@ export function useInventory() {
           )
         )
       })
-      .sort((a, b) => a.name.localeCompare(b.name))
-  }, [visibleItems, search, status, category])
+      .sort((a, b) => {
+        if (sort === 'stock_low') return a.currentStock - b.currentStock
+        if (sort === 'updated') return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        return a.name.localeCompare(b.name)
+      })
+  }, [visibleItems, search, status, category, sort])
 
   const totalPages = Math.max(
     1,
@@ -136,6 +147,17 @@ export function useInventory() {
     search,
     status,
     category,
+    sort,
+    setSort: (value: InventorySort) => {
+      setSort(value)
+      setPage(1)
+    },
+    activeFilterCount: [
+      search.length > 0,
+      status !== 'all',
+      category !== 'all',
+      sort !== 'name',
+    ].filter(Boolean).length,
 
     setSearch: (value: string) => {
       setSearch(value)
@@ -156,6 +178,7 @@ export function useInventory() {
       setSearch('')
       setStatus('all')
       setCategory('all')
+      setSort('name')
       setPage(1)
     },
 

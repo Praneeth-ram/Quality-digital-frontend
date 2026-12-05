@@ -100,11 +100,11 @@ export default function InventoryPage() {
           </div>
 
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            Stock & Inventory Management
+            Inventory
           </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            Manage printing materials, stock movements and material availability.
+            Monitor materials, stock levels and production consumption.
           </p>
         </div>
 
@@ -185,10 +185,13 @@ export default function InventoryPage() {
               search={inventory.search}
               status={inventory.status}
               category={inventory.category}
+              sort={inventory.sort}
+              activeFilterCount={inventory.activeFilterCount}
               total={inventory.filteredItems.length}
               onSearch={inventory.setSearch}
               onStatus={inventory.setStatus}
               onCategory={inventory.setCategory}
+              onSort={inventory.setSort}
               onReset={inventory.resetFilters}
             />
 

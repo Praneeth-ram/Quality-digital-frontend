@@ -210,7 +210,7 @@ export default function CustomerDetailsPage() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <UserRound className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -224,7 +224,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <Phone className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -241,7 +241,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <Mail className="mt-0.5 size-4 text-muted-foreground" />
 
             <div className="min-w-0">
@@ -255,7 +255,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <CalendarDays className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -269,7 +269,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4 sm:col-span-2">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
             <div>
@@ -283,7 +283,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-lg border bg-card p-4 sm:col-span-2">
+          <div className="flex items-start gap-3 rounded-lg border border-[#cbd6cf] bg-card p-4">
             <ReceiptText className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>

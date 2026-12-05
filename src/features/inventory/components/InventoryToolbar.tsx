@@ -14,6 +14,7 @@ import {
 } from '../config/inventory'
 
 import type { InventoryFilter } from '../hooks/useInventory'
+import type { InventorySort } from '../hooks/useInventory'
 
 import type {
   InventoryCategory,
@@ -24,6 +25,8 @@ interface InventoryToolbarProps {
   status: InventoryFilter
   category: InventoryCategory | 'all'
   total: number
+  sort: InventorySort
+  activeFilterCount: number
 
   onSearch: (value: string) => void
   onStatus: (value: InventoryFilter) => void
@@ -33,6 +36,7 @@ interface InventoryToolbarProps {
   ) => void
 
   onReset: () => void
+  onSort: (value: InventorySort) => void
 }
 
 export default function InventoryToolbar({
@@ -40,10 +44,13 @@ export default function InventoryToolbar({
   status,
   category,
   total,
+  sort,
+  activeFilterCount,
   onSearch,
   onStatus,
   onCategory,
   onReset,
+  onSort,
 }: InventoryToolbarProps) {
   return (
     <div className="space-y-4 border-b p-4">
@@ -117,6 +124,25 @@ export default function InventoryToolbar({
             ]}
           />
         </div>
+
+        <div className="lg:w-44">
+          <JobFilterSelect
+            label="Sort by"
+            value={sort}
+            onChange={(value) => onSort(value as InventorySort)}
+            options={[
+              { value: 'name', label: 'Material name' },
+              { value: 'stock_low', label: 'Lowest stock' },
+              { value: 'updated', label: 'Recently updated' },
+            ]}
+          />
+        </div>
+
+        {activeFilterCount > 0 && (
+          <span className="self-center rounded-full bg-[#fce9df] px-2.5 py-1 text-[11px] font-medium text-[#b74a20]">
+            {activeFilterCount} filters applied
+          </span>
+        )}
 
         <Button
           variant="outline"
