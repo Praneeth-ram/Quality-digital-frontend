@@ -16,8 +16,6 @@ import {
   MapPin,
   CalendarDays,
   ClipboardList,
-  PackageCheck,
-  Activity,
   ReceiptText,
 } from 'lucide-react'
 
@@ -128,37 +126,6 @@ export default function CustomerDetailsPage() {
 
   const isOwner = user.role === 'super_admin'
 
-  const metrics = [
-    {
-      label: 'Total jobs',
-      value: customerJobs.length,
-      icon: ClipboardList,
-    },
-    {
-      label: 'Active jobs',
-      value: customerJobs.filter(
-        (job) =>
-          job.status !== 'completed' &&
-          job.status !== 'delivered',
-      ).length,
-      icon: Activity,
-    },
-    {
-      label: 'Ready for delivery',
-      value: customerJobs.filter(
-        (job) => job.status === 'completed',
-      ).length,
-      icon: PackageCheck,
-    },
-    {
-      label: 'Delivered jobs',
-      value: customerJobs.filter(
-        (job) => job.status === 'delivered',
-      ).length,
-      icon: ReceiptText,
-    },
-  ]
-
   return (
     <div className="space-y-6">
       <Button
@@ -226,8 +193,24 @@ export default function CustomerDetailsPage() {
           </div>
         </div>
 
-        <div className="grid gap-px border-t bg-border sm:grid-cols-2 xl:grid-cols-4">
-          <div className="flex items-start gap-3 bg-card p-4">
+        <div className="border-t bg-muted/20 p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">Customer information</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Contact and business details for this customer.
+              </p>
+            </div>
+
+            {customer.gstin && (
+              <span className="rounded-full bg-[#e4f2ec] px-2.5 py-1 text-[11px] font-medium text-[#267d68]">
+                GST registered
+              </span>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
             <UserRound className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -241,7 +224,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
             <Phone className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -258,7 +241,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
             <Mail className="mt-0.5 size-4 text-muted-foreground" />
 
             <div className="min-w-0">
@@ -272,7 +255,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 bg-card p-4">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4">
             <CalendarDays className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -286,7 +269,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 bg-card p-4 sm:col-span-2 xl:col-span-3">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4 sm:col-span-2">
             <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 
             <div>
@@ -300,7 +283,7 @@ export default function CustomerDetailsPage() {
             </div>
           </div>
 
-          <div className="flex items-start gap-3 bg-card p-4 sm:col-span-2 xl:col-span-1">
+          <div className="flex items-start gap-3 rounded-lg border bg-card p-4 sm:col-span-2">
             <ReceiptText className="mt-0.5 size-4 text-muted-foreground" />
 
             <div>
@@ -313,33 +296,9 @@ export default function CustomerDetailsPage() {
               </p>
             </div>
           </div>
+          </div>
         </div>
       </section>
-
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {metrics.map((metric) => {
-          const MetricIcon = metric.icon
-
-          return (
-            <div
-              key={metric.label}
-              className="rounded-xl border bg-card p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {metric.label}
-                </p>
-
-                <MetricIcon className="size-4 text-primary" />
-              </div>
-
-              <p className="mt-3 text-3xl font-bold">
-                {metric.value}
-              </p>
-            </div>
-          )
-        })}
-      </div>
 
       <Tabs
         key={isOwner ? 'owner' : 'admin'}
