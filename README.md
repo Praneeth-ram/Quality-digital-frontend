@@ -1,75 +1,34 @@
-# React + TypeScript + Vite
+# Quality Digital Signs — PrintFlow
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Internal job, production, billing, and inventory management system for **Quality Digital Signs (Triplicane)**.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Framework:** React 19, TypeScript, Vite
+- **Styling & UI:** Tailwind CSS v4, shadcn/ui, Lucide Icons
+- **State & Forms:** Zustand, React Hook Form, Zod, React Router v7
 
-## React Compiler
+## Implemented Modules
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Jobs & Production Floor:** Job intake, machine assignment, and 7-stage status lifecycle (*Entered → Assigned → Accepted → Processing → Finishing → Completed → Delivered*)
+- **Customers:** Customer directory, regular/one-time/periodic billing flags, and job/billing history
+- **Inventory:** Stock tracking, low-stock indicators, and bulk CSV/Excel upload
+- **Billing, Payments & Tally (Super Admin only):** GST & Non-GST invoicing, periodic billing, payment tracking, and B2B ledger
+- **Deliveries, Reports, Team & Settings:** Role-based access control (`super_admin`, `admin`, `operator`)
 
-## Expanding the ESLint configuration
+## Demo Accounts
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Super Admin (Owner) | `owner@qualitydigital.demo` | `Owner@123` |
+| Admin (Front Desk) | `admin@qualitydigital.demo` | `Admin@123` |
+| Printing Operator | `operator@qualitydigital.demo` | `Operator@123` |
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting Started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Other scripts: `npm run build`, `npm run lint`, `npm run preview`.
