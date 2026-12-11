@@ -73,7 +73,7 @@ export default function CustomerOverview({
             aria-pressed={selected === card.filter}
             onClick={() => onSelect(card.filter)}
             className={cn(
-              'rounded-xl border bg-card p-4 text-left transition-colors hover:border-primary/50',
+              'min-h-[128px] rounded-xl border bg-card p-5 text-left transition-colors hover:border-primary/50',
               selected === card.filter &&
                 'border-primary ring-1 ring-primary/20',
             )}
@@ -85,15 +85,15 @@ export default function CustomerOverview({
 
               <div
                 className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-lg',
+                  'flex size-12 shrink-0 items-center justify-center rounded-xl',
                   card.color,
                 )}
               >
-                <Icon className="size-5" />
+                <Icon className="size-6" />
               </div>
             </div>
 
-            <p className="mt-3 text-3xl font-bold tracking-tight">
+            <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">
               {card.value}
             </p>
 

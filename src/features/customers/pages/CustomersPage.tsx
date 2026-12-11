@@ -65,7 +65,7 @@ export default function CustomersPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <main className="min-w-0 space-y-6 pb-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2">
@@ -76,7 +76,7 @@ export default function CustomersPage() {
             </span>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight">
             Customer Management
           </h1>
 
@@ -98,13 +98,13 @@ export default function CustomersPage() {
       />
 
       <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="border-b bg-muted/30 p-4">
-          <div className="mb-4">
-            <h2 className="font-semibold">
+        <div className="border-b p-5">
+          <div className="mb-5">
+            <h2 className="text-xl font-semibold tracking-tight">
               Customer directory
             </h2>
 
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {filteredCustomers.length} customer records
             </p>
           </div>
@@ -120,7 +120,7 @@ export default function CustomersPage() {
                   setSearch(event.target.value)
                 }
                 placeholder="Search customer, contact, phone or GSTIN..."
-                className="pl-9"
+                className="h-11 pl-10"
               />
             </div>
 
@@ -228,6 +228,6 @@ export default function CustomersPage() {
           onClose={() => setEditingCustomer(null)}
         />
       )}
-    </div>
+    </main>
   )
 }

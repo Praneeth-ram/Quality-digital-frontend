@@ -129,9 +129,12 @@ export default function ProductionFloorPage() {
               </p>
             </div>
 
-            <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              {filteredOverview.length} of {overview.length} machines visible
-            </span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="rounded-md border bg-card px-2.5 py-1.5 font-medium">{overview.length} machines</span>
+              <span className="rounded-md border border-[#f2c7b5] bg-[#fffaf7] px-2.5 py-1.5 text-[#b74a20]">{overview.filter((item) => item.status === 'processing' || item.status === 'finishing').length} processing</span>
+              <span className="rounded-md border border-[#cfe2d8] bg-[#e4f2ec] px-2.5 py-1.5 text-[#267d68]">{overview.filter((item) => item.status === 'idle').length} idle</span>
+              <span className="rounded-md border bg-muted px-2.5 py-1.5 text-muted-foreground">{overview.filter((item) => item.status === 'maintenance').length} maintenance</span>
+            </div>
           </div>
 
           <ProductionMachineGrid

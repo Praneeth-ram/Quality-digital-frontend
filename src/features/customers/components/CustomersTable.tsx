@@ -54,7 +54,7 @@ export default function CustomersTable({
     <div className="overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow className="bg-muted/30">
+          <TableRow className="bg-muted/50">
             <TableHead className="pl-4">
               Customer
             </TableHead>
@@ -79,7 +79,7 @@ export default function CustomersTable({
 
             return (
               <TableRow key={customer.id}>
-                <TableCell className="min-w-[230px] py-4 pl-4">
+                <TableCell className="min-w-[230px] py-3.5 pl-4">
                   <div className="flex items-center gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Icon className="size-5" />
@@ -101,7 +101,7 @@ export default function CustomersTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="min-w-[180px]">
+                <TableCell className="min-w-[180px] py-3.5">
                   <p className="text-sm font-medium">
                     {customer.contactPerson}
                   </p>
@@ -120,7 +120,7 @@ export default function CustomersTable({
                   )}
                 </TableCell>
 
-                <TableCell>
+                <TableCell className="py-3.5">
                   <CustomerTypeBadge type={customer.type} />
                 </TableCell>
 
