@@ -5,6 +5,7 @@ import {
   ArrowDownLeft,
   ShieldCheck,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { formatCurrency } from '@/lib/formatters'
 import { financeService } from '@/services/mock/financeservice'
@@ -123,9 +124,15 @@ export default function FinancialSummary({
           Reporting period: {monthLabel}
         </p>
 
-        <p className="text-xs text-[#b6c1ba]">
-          {summary.invoicesIssued} invoices issued
-        </p>
+        <div className="flex items-center gap-4">
+          <p className="text-xs text-[#b6c1ba]">
+            {summary.invoicesIssued} invoices issued
+          </p>
+
+          <Link to="/reports" className="text-xs font-medium text-[#f59a76] hover:underline">
+            View financial reports
+          </Link>
+        </div>
       </div>
     </section>
   )

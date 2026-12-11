@@ -6,9 +6,11 @@ import {
   Scissors,
   Truck,
   MapPin,
+  ArrowRight,
 } from 'lucide-react'
 
 import BrandLogo from '@/components/layout/BrandLogo'
+import loginBackground from '@/img/login_pic.png'
 
 import LoginForm from '@/features/auth/components/LoginForm'
 
@@ -37,26 +39,22 @@ const workflow = [
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid min-h-dvh lg:grid-cols-[1.16fr_1fr]">
       {/* Left branding panel */}
-      <section className="relative hidden min-h-dvh flex-col overflow-hidden bg-sidebar text-sidebar-foreground lg:flex">
-        <div className="pointer-events-none absolute inset-0 opacity-[0.035]">
-          <div
-            className="h-full w-full"
-            style={{
-              backgroundImage:
-                'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)',
-              backgroundSize: '40px 40px',
-            }}
-          />
-        </div>
+      <section
+        className="relative isolate hidden min-h-dvh flex-col overflow-hidden bg-[#082c24] text-sidebar-foreground lg:flex"
+      >
+        <div className="pointer-events-none absolute inset-0 z-[-3] bg-cover bg-[right_top] bg-no-repeat brightness-[0.72] saturate-[0.7]" style={{ backgroundImage: `url(${loginBackground})` }} />
+        <div className="pointer-events-none absolute inset-0 z-[-2] bg-[linear-gradient(to_top,#082c24_8%,rgba(8,44,36,.96)_21%,rgba(8,44,36,.4)_52%,transparent_78%),linear-gradient(to_right,rgba(5,34,27,.94),rgba(5,34,27,.7)_42%,rgba(5,34,27,.18))]" />
+        <svg viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute right-0 bottom-0 z-[-1] h-[30%] w-[62%]">
+          <path d="M 420 300 C 530 250, 640 220, 725 155 C 795 105, 845 50, 900 0 L 900 300 Z" fill="#F36A25" />
+          <path d="M 420 300 C 570 225, 740 190, 900 150 L 900 300 Z" fill="#392F25" />
+        </svg>
 
-        <div className="relative z-10 flex flex-1 flex-col justify-between p-8 xl:p-12 2xl:p-16">
+        <div className="relative z-10 flex flex-1 flex-col p-8 xl:p-12 2xl:p-20">
           {/* Brand */}
           <header>
-            <BrandLogo />
-
-            <div className="mt-5 h-px w-full bg-sidebar-border" />
+            <BrandLogo className="scale-150 origin-left" />
           </header>
 
           {/* Main brand content */}
@@ -64,18 +62,18 @@ export default function LoginPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="my-8 space-y-6"
+            className="mt-[clamp(5rem,14vh,9rem)] space-y-8"
           >
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <span className="h-1 w-6 rounded-full bg-primary" />
 
-                <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">
+              <p className="text-sm font-semibold tracking-[0.14em] text-primary uppercase">
                   The digital production floor
                 </p>
               </div>
 
-              <h2 className="max-w-xl font-heading text-5xl leading-[1.08] font-bold tracking-tight xl:text-6xl 2xl:text-7xl">
+              <h2 className="max-w-xl font-heading text-5xl leading-[1.04] font-bold tracking-tight xl:text-6xl 2xl:text-[76px]">
                 From order
                 <br />
                 to{' '}
@@ -84,48 +82,31 @@ export default function LoginPage() {
                 </span>
               </h2>
 
-              <p className="max-w-md text-sm leading-relaxed text-sidebar-foreground/65 xl:text-base">
-                One workspace for every print job, every
-                machine and every customer.
+              <p className="max-w-md text-base leading-relaxed text-sidebar-foreground/80 xl:text-lg">
+                Manage print jobs, production, machines and deliveries in one workspace.
               </p>
             </div>
 
             {/* Custom machine illustration */}
             {/* Production workflow */}
-            <div className="grid grid-cols-4 gap-3">
+            <div className="relative z-10 flex flex-wrap items-center gap-2 xl:gap-3">
               {workflow.map((step, index) => {
                 const Icon = step.icon
 
                 return (
-                  <div
-                    key={step.number}
-                    className="space-y-3"
-                  >
+                  <div className="flex items-center gap-2" key={step.number}>
                     <div
-                      className={`h-0.5 rounded-full ${
-                        index === 0
-                          ? 'bg-primary'
-                          : 'bg-sidebar-foreground/15'
-                      }`}
-                    />
-
-                    <div className="flex items-center gap-2">
+                    key={step.number}
+                    className="flex h-[106px] min-w-[118px] flex-col items-center justify-center gap-3 rounded-2xl border border-sidebar-foreground/20 bg-sidebar-foreground/10 px-4 text-center"
+                  >
                       <Icon
-                        className={`size-4 shrink-0 ${
-                          index === 0
-                            ? 'text-primary'
-                            : 'text-sidebar-foreground/60'
-                        }`}
+                        className="size-9 shrink-0 text-sidebar-foreground/90"
                       />
-
-                      <span className="text-[10px] font-medium text-sidebar-foreground/45">
-                        {step.number}
-                      </span>
-                    </div>
-
-                    <p className="text-xs font-medium text-sidebar-foreground/80">
+                    <p className="text-base font-medium text-white">
                       {step.label}
                     </p>
+                  </div>
+                    {index < workflow.length - 1 && <ArrowRight className="size-5 shrink-0 text-white" />}
                   </div>
                 )
               })}
@@ -133,7 +114,7 @@ export default function LoginPage() {
           </motion.div>
 
           {/* Brand footer */}
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-sidebar-border pt-5 text-xs text-sidebar-foreground/50">
+          <footer className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5 text-sm text-sidebar-foreground/75">
             <div className="flex items-center gap-2">
               <MapPin className="size-3.5 text-primary" />
               Quality Digital Signs · Triplicane
@@ -145,7 +126,7 @@ export default function LoginPage() {
       </section>
 
       {/* Right authentication panel */}
-      <section className="relative flex min-h-dvh flex-col bg-[#f7f7f2]">
+      <section className="relative flex min-h-dvh flex-col bg-[#f5f7f6]">
         {/* Mobile branding */}
         <header className="border-b border-[#dbe3de] bg-card px-6 py-5 lg:hidden">
           <BrandLogo />
@@ -160,7 +141,7 @@ export default function LoginPage() {
               duration: 0.35,
               delay: 0.1,
             }}
-            className="relative w-full max-w-[420px] overflow-hidden rounded-xl border border-[#dbe3de] bg-card p-6 shadow-[0_18px_50px_rgba(24,33,31,0.08)] sm:p-8"
+            className="relative w-full max-w-[516px] overflow-hidden rounded-2xl border border-[#dbe3de] bg-card p-7 shadow-[0_18px_50px_rgba(24,33,31,0.08)] sm:p-9"
           >
             <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
             <LoginForm />
@@ -168,7 +149,7 @@ export default function LoginPage() {
         </div>
 
         {/* Authentication footer */}
-        <footer className="px-6 py-5 text-center text-xs text-muted-foreground">
+        <footer className="px-6 py-5 text-center text-sm text-muted-foreground">
           © {new Date().getFullYear()} Quality Digital Signs.
           All rights reserved.
         </footer>

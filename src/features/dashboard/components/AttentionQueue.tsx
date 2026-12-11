@@ -71,7 +71,7 @@ export default function AttentionQueue({
           <AlertCircle className="size-5 text-[#b45309]" />
 
           <h2 className="font-semibold">
-            Needs attention
+            Business alerts
           </h2>
         </div>
 
@@ -81,7 +81,7 @@ export default function AttentionQueue({
       </div>
 
       <p className="mt-1 text-xs text-muted-foreground">
-        Items requiring your review
+        Items requiring your attention
       </p>
 
       <div className="mt-5 divide-y">
@@ -143,7 +143,7 @@ export default function AttentionQueue({
 
         <p className="text-xs leading-relaxed text-muted-foreground">
           {totalAlerts === 0
-            ? 'Everything is up to date.'
+            ? "You're all caught up. No business alerts require attention."
             : 'Review production deadlines and material availability regularly.'}
         </p>
       </div>

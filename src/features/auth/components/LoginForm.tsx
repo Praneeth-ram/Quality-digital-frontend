@@ -82,15 +82,15 @@ export default function LoginForm() {
     <div className="w-full space-y-7">
       {/* Heading */}
       <div className="space-y-2.5">
-        <p className="text-xs font-semibold tracking-[0.18em] text-[#267d68] uppercase">
+        <p className="text-sm font-semibold tracking-[0.18em] text-[#267d68] uppercase">
           Workspace access
         </p>
 
-        <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-[42px]">
+        <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-[46px]">
           Welcome <span className="text-[#e96532]">back.</span>
         </h1>
 
-        <p id="login-description" className="text-sm leading-relaxed text-muted-foreground">
+        <p id="login-description" className="text-base leading-relaxed text-muted-foreground">
           Sign in to manage your print jobs, production
           and business operations.
         </p>
@@ -134,7 +134,7 @@ export default function LoginForm() {
               aria-describedby={
                 errors.email ? 'email-error' : undefined
               }
-              className="h-12 bg-card pl-10 focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
+              className="h-12 bg-card pl-10 text-base focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
               {...register('email', {
                 onChange: clearError,
               })}
@@ -172,7 +172,7 @@ export default function LoginForm() {
                   ? 'password-error'
                   : undefined
               }
-              className="h-12 bg-card pr-12 pl-10 focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
+              className="h-12 bg-card pr-12 pl-10 text-base focus-visible:border-[#267d68] focus-visible:ring-[#267d68]/20"
               {...register('password', {
                 onChange: clearError,
               })}
@@ -213,17 +213,17 @@ export default function LoginForm() {
         <Button
           type="submit"
           disabled={isLoading}
-          className="group h-12 w-full justify-between bg-[#267d68] px-4 font-semibold text-white hover:bg-[#206b59] focus-visible:ring-2 focus-visible:ring-[#267d68]/30"
+          className="group relative h-12 w-full justify-center rounded-xl bg-[#094b39] px-4 text-base font-semibold text-white hover:bg-[#073d30] focus-visible:ring-2 focus-visible:ring-[#267d68]/30"
         >
           {isLoading ? (
             <>
               Signing in...
-              <LoaderCircle className="size-4 animate-spin" />
+              <LoaderCircle className="absolute right-4 size-4 animate-spin" />
             </>
           ) : (
             <>
               Sign in to workspace
-              <ArrowRight className="size-4" />
+              <ArrowRight className="absolute right-4 size-4" />
             </>
           )}
         </Button>
@@ -243,16 +243,16 @@ export default function LoginForm() {
       {/* Demo access */}
       <div className="space-y-3 rounded-xl border border-[#cfe2d8] bg-[#e4f2ec]/45 p-4">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-            <UserRound className="size-5" />
+          <div className="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <UserRound className="size-7" />
           </div>
 
           <div className="space-y-1">
-            <p className="text-sm font-semibold">
+            <p className="text-lg font-semibold">
               Explore the workspace
             </p>
 
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className="text-sm leading-relaxed text-muted-foreground">
               Preview the production workspace without
               entering credentials manually.
             </p>
@@ -264,7 +264,7 @@ export default function LoginForm() {
           variant="outline"
           disabled={isLoading || !demoOwner}
           onClick={handleDemoLogin}
-          className="h-10 w-full"
+          className="h-11 w-full text-base font-semibold"
         >
           Continue as Super Admin
           <ArrowRight className="size-4" />
@@ -273,7 +273,7 @@ export default function LoginForm() {
 
       {/* Security notice */}
       <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-        <ShieldCheck className="size-4" />
+        <ShieldCheck className="size-[18px]" />
         Authorized personnel only
       </div>
     </div>
