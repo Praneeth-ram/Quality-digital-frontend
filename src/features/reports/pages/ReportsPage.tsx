@@ -173,7 +173,85 @@ export default function ReportsPage() {
 
     <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-sm"><div className="flex items-center gap-2 text-xs font-semibold"><CalendarDays className="size-4 text-primary" />Reporting period</div><Select value={preset} onValueChange={(value) => setPreset(value as DatePreset)}><SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All time</SelectItem><SelectItem value="today">Today</SelectItem><SelectItem value="yesterday">Yesterday</SelectItem><SelectItem value="7d">Last 7 days</SelectItem><SelectItem value="30d">Last 30 days</SelectItem><SelectItem value="month">This month</SelectItem><SelectItem value="last-month">Last month</SelectItem><SelectItem value="custom">Custom range</SelectItem></SelectContent></Select>{preset === 'custom' && <><Input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-8 w-36" /><Input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-8 w-36" /></>}{tab !== 'inventory' && tab !== 'billing' && <Select value={customerId} onValueChange={setCustomerId}><SelectTrigger className="h-8 w-40"><SelectValue placeholder="All customers" /></SelectTrigger><SelectContent><SelectItem value="all">All customers</SelectItem>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select>}{['jobs', 'machines'].includes(tab) && <Select value={machineId} onValueChange={setMachineId}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All machines" /></SelectTrigger><SelectContent><SelectItem value="all">All machines</SelectItem>{machines.map((machine) => <SelectItem key={machine.id} value={machine.id}>{machine.name}</SelectItem>)}</SelectContent></Select>}{tab === 'jobs' && <><Select value={status} onValueChange={(value) => setStatus(value as JobStatus | 'all')}><SelectTrigger className="h-32 w-36"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{Object.entries(JOB_STATUS_LABELS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select><Select value={product} onValueChange={setProduct}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All products" /></SelectTrigger><SelectContent><SelectItem value="all">All products</SelectItem>{products.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></>}{activeFilterCount > 0 && <span className="rounded-full bg-[#fce9df] px-2 py-1 text-[11px] font-medium text-[#b74a20]">{activeFilterCount} filters</span>}<Button variant="ghost" size="sm" onClick={reset}><RefreshCcw className="size-3.5" /> Reset</Button></section>
 
-    {tab === 'overview' && <><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Total jobs" value={filteredJobs.length} icon={FileText} /><Stat label="Completed jobs" value={completed.length} icon={Activity} /><Stat label="Active jobs" value={active.length} icon={Wrench} tone="orange" /><Stat label="Overdue jobs" value={overdue.length} icon={Activity} tone="red" /></div>{user.role === 'super_admin' && <div className="grid gap-3 sm:grid-cols-3"><Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} /><Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} /><Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" /></div>}<div className="grid gap-4 lg:grid-cols-2"><ChartCard title="Jobs by lifecycle status"><ResponsiveContainer width="100%" height="100%"><BarChart data={statusData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#ED783E" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Machine workload"><ResponsiveContainer width="100%" height="100%"><BarChart data={machineData}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fontSize: 10 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="jobs" fill="#247B63" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></ChartCard><ChartCard title="Completion distribution"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={completionData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>{completionData.map((entry, index) => <Cell key={entry.name} fill={index ? '#ED783E' : '#247B63'} />)}</Pie><Tooltip /><Legend /></PieChart></ResponsiveContainer></ChartCard><ChartCard title="Job creation versus completion"><ResponsiveContainer width="100%" height="100%"><LineChart data={trends}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" /><YAxis allowDecimals={false} /><Tooltip /><Legend /><Line dataKey="created" name="Created" stroke="#ED783E" strokeWidth={2} /><Line dataKey="completed" name="Completed" stroke="#247B63" strokeWidth={2} /></LineChart></ResponsiveContainer></ChartCard>{user.role === 'super_admin' && <ChartCard title="Billing and collection"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>{paymentData.map((entry, index) => <Cell key={entry.name} fill={index ? '#ED783E' : '#247B63'} />)}</Pie><Tooltip formatter={(value) => formatCurrency(Number(value))} /><Legend /></PieChart></ResponsiveContainer></ChartCard>}</div></>}
+    {tab === 'overview' && <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Total jobs" value={filteredJobs.length} icon={FileText} />
+        <Stat label="Completed jobs" value={completed.length} icon={Activity} />
+        <Stat label="Active jobs" value={active.length} icon={Wrench} tone="orange" />
+        <Stat label="Overdue jobs" value={overdue.length} icon={Activity} tone="red" />
+      </div>
+      {user.role === 'super_admin' && (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} />
+          <Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} />
+          <Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" />
+          <Stat label="Collection rate" value={invoiced ? `${Math.round((paid / invoiced) * 100)}%` : '0%'} icon={Activity} />
+        </div>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard title="Jobs by lifecycle status" subtitle="Current stage breakdown" metric={`${filteredJobs.length} jobs`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={statusData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <Tooltip />
+              <Bar dataKey="jobs" fill="#e96532" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard title="Job creation versus completion" subtitle="Monthly throughput trend" metric={`${completed.length} done`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={trends}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
+              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <Tooltip />
+              <Legend />
+              <Line dataKey="created" name="Created" stroke="#e96532" strokeWidth={2} dot={{ r: 3 }} />
+              <Line dataKey="completed" name="Completed" stroke="#267d68" strokeWidth={2} dot={{ r: 3 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+      <div className={`grid gap-4 ${user.role === 'super_admin' ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+        <ChartCard title="Machine workload" subtitle="Assigned jobs per printer" metric={`${machines.length} machines`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={machineData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+              <Tooltip />
+              <Bar dataKey="jobs" fill="#267d68" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        <ChartCard title="Completion distribution" subtitle="Completed vs. active" metric={filteredJobs.length ? `${Math.round((completed.length / filteredJobs.length) * 100)}%` : '0%'}>
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={completionData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>
+                {completionData.map((entry, index) => <Cell key={entry.name} fill={index ? '#e96532' : '#267d68'} />)}
+              </Pie>
+              <Tooltip />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </ChartCard>
+        {user.role === 'super_admin' && (
+          <ChartCard title="Billing and collection" subtitle="Paid vs. outstanding" metric={formatCurrency(invoiced)}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>
+                  {paymentData.map((entry, index) => <Cell key={entry.name} fill={index ? '#e96532' : '#267d68'} />)}
+                </Pie>
+                <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        )}
+      </div>
+    </>}
 
     {tab === 'overview' && <OverviewExtras jobs={filteredJobs} customerName={customerName} onOpenReport={setTab} />}
     {tab !== 'overview' && <><ReportTabKpis tab={tab} jobs={filteredJobs.length} active={active.length} completed={completed.length} delivered={filteredJobs.filter((job) => job.status === 'delivered').length} overdue={overdue.length} machines={machines.length} assigned={machineData.reduce((sum, item) => sum + item.jobs, 0)} customerCount={customerData.length} customerJobs={customerData.reduce((sum, item) => sum + item.jobs, 0)} inventoryCount={inventory.length} lowStock={inventory.filter((item) => item.currentStock > 0 && item.currentStock <= item.minimumStock).length} outOfStock={inventory.filter((item) => item.currentStock <= 0).length} stockTransactions={stockMovements.length} invoiced={invoiced} paid={paid} outstanding={outstanding} /><ReportTabVisuals tab={tab} statusData={statusData} trends={trends} machineData={machineData} machineTurnaround={machineTurnaround} customerVolume={customerVolume} customerTypeData={customerTypeData} inventoryData={inventoryData} billingTypeData={billingTypeData} invoicePaymentData={invoicePaymentData} /></>}
@@ -195,8 +273,19 @@ function ReportCard({ title, icon: Icon, children }: { title: string; icon: Luci
   return <Card className="overflow-hidden shadow-sm"><CardHeader className="flex-row items-center gap-2 border-b bg-muted/20 py-3"><Icon className="size-4 text-primary" /><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent className="p-0">{children}</CardContent></Card>
 }
 
-function ChartCard({ title, children }: { title: string; children: ReactNode }) {
-  return <Card className="shadow-sm"><CardHeader className="py-3"><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent className="h-[280px] pt-1">{children}</CardContent></Card>
+function ChartCard({ title, subtitle, metric, children }: { title: string; subtitle?: string; metric?: string; children: ReactNode }) {
+  return (
+    <Card className="overflow-hidden shadow-sm">
+      <CardHeader className="flex-row items-center justify-between gap-2 border-b bg-muted/20 py-3">
+        <div className="min-w-0">
+          <CardTitle className="truncate text-sm">{title}</CardTitle>
+          {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>}
+        </div>
+        {metric && <span className="shrink-0 text-xs font-semibold text-foreground tabular-nums">{metric}</span>}
+      </CardHeader>
+      <CardContent className="h-[280px] pt-4">{children}</CardContent>
+    </Card>
+  )
 }
 
 function OverviewExtras({ jobs, customerName, onOpenReport }: { jobs: Job[]; customerName: (id: string) => string; onOpenReport: (tab: Tab) => void }) {

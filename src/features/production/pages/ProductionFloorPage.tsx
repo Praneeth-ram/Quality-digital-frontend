@@ -1,18 +1,15 @@
 import { Navigate } from 'react-router-dom'
-import { Info, Factory } from 'lucide-react'
-
 import JobDetailsSheet from '@/features/jobs/components/JobDetailsSheet'
 
 import { useProductionFloor } from '../hooks/useProductionFloor'
 
 import ProductionHeader from '../components/ProductionHeader'
-import ProductionMetricsCards from '../components/ProductionMetricsCards'
-import ProductionAttentionBar from '../components/ProductionAttentionBar'
 import ProductionToolbar from '../components/ProductionToolbar'
 import ProductionMachineGrid from '../components/ProductionMachineGrid'
 import ProductionQueueTable from '../components/ProductionQueueTable'
 import UnassignedJobsPanel from '../components/UnassignedJobsPanel'
 import MachineDetailsDrawer from '../components/MachineDetailsDrawer'
+import ProductionAttentionBar from '../components/ProductionAttentionBar'
 import type { MachineOverview } from '@/services/mock/productionservice'
 import { useState } from 'react'
 
@@ -59,11 +56,11 @@ export default function ProductionFloorPage() {
   }
 
   return (
-    <main className="min-w-0 space-y-6 pb-6">
+    <main className="min-w-0 space-y-7 pb-8">
       <ProductionHeader now={now} />
 
       {/* workspace banner intentionally omitted */}
-      {false && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#18211f] p-4 text-white">
+      {/* <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-[#18211f] p-4 text-white">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-lg bg-white/10">
             <Factory className="size-5 text-[#f59a76]" />
@@ -85,22 +82,16 @@ export default function ProductionFloorPage() {
 
           Manually managed machine statuses
         </span>
-      </div>}
-
-      <ProductionMetricsCards
-        metrics={metrics}
-      />
+      </div> */}
 
       <ProductionAttentionBar
         metrics={metrics}
         onViewQueue={() => changeView('queue')}
         onViewUnassigned={() => {
-          if (canAssign) {
-            changeView('unassigned')
-          }
+          if (canAssign) changeView('unassigned')
         }}
         onViewUrgent={() => {
-          changeView('machines')
+          changeView('queue')
           updateFilter('priority', 'urgent')
         }}
       />
@@ -123,9 +114,13 @@ export default function ProductionFloorPage() {
 
       {view === 'machines' && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">
+              <p className="text-xs font-semibold tracking-wide text-primary uppercase">
+                Live overview
+              </p>
+
+              <h2 className="mt-1 text-lg font-semibold">
                 Machine floor
               </h2>
 
@@ -134,9 +129,8 @@ export default function ProductionFloorPage() {
               </p>
             </div>
 
-            <span className="text-xs text-muted-foreground">
-              Showing {filteredOverview.length} of{' '}
-              {overview.length} machines
+            <span className="rounded-full bg-muted px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              {filteredOverview.length} of {overview.length} machines visible
             </span>
           </div>
 

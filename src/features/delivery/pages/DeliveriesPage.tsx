@@ -65,46 +65,7 @@ export default function DeliveriesPage() {
         }
       />
 
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-[#e4f2ec] text-[#267d68]">
-            <PackageCheck className="size-5" />
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold">
-              Production completed
-            </p>
-
-            <p className="text-xs text-muted-foreground">
-              Ready for customer delivery
-            </p>
-          </div>
-
-          <ArrowRight className="mx-2 size-4 text-muted-foreground" />
-
-          <div className="flex size-10 items-center justify-center rounded-lg bg-[#fce9df] text-[#b74a20]">
-            <Truck className="size-5" />
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold">
-              Delivered
-            </p>
-
-            <p className="text-xs text-muted-foreground">
-              Final job status
-            </p>
-          </div>
-        </div>
-
-        <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-          Only completed jobs can be marked as delivered.
-          Every delivery is recorded in the job activity history.
-        </p>
-      </section>
-
-      <section className="overflow-hidden rounded-xl border bg-card">
+      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
         <DeliveryToolbar
           filters={filters}
           customers={customers}

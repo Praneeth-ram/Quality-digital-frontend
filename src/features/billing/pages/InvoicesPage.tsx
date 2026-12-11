@@ -125,29 +125,41 @@ export default function InvoicesPage() {
       </header>
 
       <section className="relative overflow-hidden rounded-xl bg-[#18211f] p-6 text-white">
-        <div className="relative z-10 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#f5a482]">
-            <LockKeyhole className="size-3.5" />
-            Owner-only workspace
+        <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="max-w-2xl">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#f5a482]">
+              <LockKeyhole className="size-3.5" />
+              Owner-only workspace
+            </div>
+
+            <h2 className="mt-3 text-xl font-bold sm:text-2xl">
+              From completed jobs to accurate invoices.
+            </h2>
+
+            <p className="mt-2 text-sm leading-relaxed text-white/60">
+              Consolidate customer jobs, prepare GST
+              or non-GST invoices and manage flexible
+              billing periods without duplicate billing.
+            </p>
           </div>
 
-          <h2 className="mt-3 text-xl font-bold sm:text-2xl">
-            From completed jobs to accurate invoices.
-          </h2>
-
-          <p className="mt-2 text-sm leading-relaxed text-white/60">
-            Consolidate customer jobs, prepare GST
-            or non-GST invoices and manage flexible
-            billing periods without duplicate billing.
-          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+              <p className="text-xs text-white/60">Total invoiced</p>
+              <p className="mt-2 text-lg font-bold text-[#8fd5b9] tabular-nums">
+                {billing.metrics.issuedInvoices} issued
+              </p>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
+              <p className="text-xs text-white/60">Ready for billing</p>
+              <p className="mt-2 text-lg font-bold text-[#f5bc7e] tabular-nums">
+                {billing.metrics.unbilledJobs} jobs
+              </p>
+            </div>
+          </div>
         </div>
 
         <Receipt className="absolute -bottom-10 -right-5 size-48 rotate-[-15deg] text-white/5" />
-      </section>
-
-      <section aria-label="Billing workflow" className="rounded-xl border bg-card p-4 shadow-sm">
-        <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Billing workflow</h2><p className="mt-0.5 text-xs text-muted-foreground">Track each invoice from preparation to settlement.</p></div><span className="text-xs text-muted-foreground">Owner workflow</span></div>
-        <div className="grid gap-2 sm:grid-cols-4">{[['01', 'Prepare', 'Select completed jobs'], ['02', 'Review', 'Verify rates and tax'], ['03', 'Issue', 'Generate invoice'], ['04', 'Settle', 'Track payment status']].map(([number, title, description], index) => <div key={title} className="relative rounded-lg border bg-muted/20 p-3"><div className="flex items-center gap-2"><span className="flex size-6 items-center justify-center rounded-full bg-[#e4f2ec] text-[10px] font-bold text-[#267d68]">{number}</span><p className="text-xs font-semibold">{title}</p></div><p className="mt-2 text-[11px] text-muted-foreground">{description}</p>{index < 3 && <span aria-hidden="true" className="absolute -right-2 top-6 z-10 hidden h-px w-2 bg-border sm:block" />}</div>)}</div>
       </section>
 
       <BillingOverview
@@ -157,6 +169,35 @@ export default function InvoicesPage() {
       />
 
       <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5 border-b pb-3">
+          {(
+            [
+              ['all', 'All'],
+              ['draft', 'Drafts'],
+              ['issued', 'Issued'],
+              ['unpaid', 'Unpaid'],
+              ['partial', 'Partially paid'],
+              ['paid', 'Paid'],
+            ] as const
+          ).map(([value, label]) => {
+            const active = billing.filter === value
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => billing.setFilter(value)}
+                className={
+                  active
+                    ? 'rounded-full bg-[#18211f] px-3 py-1 text-xs font-medium text-white transition-colors'
+                    : 'rounded-full bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+                }
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-md">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -177,6 +218,12 @@ export default function InvoicesPage() {
           <Button
             variant="outline"
             size="sm"
+            disabled={
+              !billing.search &&
+              billing.filter === 'all' &&
+              billing.invoiceType === 'all' &&
+              billing.billingType === 'all'
+            }
             onClick={billing.resetFilters}
           >
             <RotateCcw className="size-3.5" />

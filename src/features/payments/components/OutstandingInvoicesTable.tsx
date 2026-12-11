@@ -111,7 +111,7 @@ export default function OutstandingInvoicesTable({
                   </p>
                 </TableCell>
 
-                <TableCell className="whitespace-nowrap text-xs">
+                <TableCell className="whitespace-nowrap text-xs tabular-nums">
                   {formatDate(
                     invoice.issuedAt ??
                       invoice.createdAt,
@@ -119,22 +119,40 @@ export default function OutstandingInvoicesTable({
                 </TableCell>
 
                 <TableCell>
-                  {invoice.invoiceType === 'gst'
-                    ? 'GST'
-                    : 'Non-GST'}
+                  <span
+                    className={
+                      invoice.invoiceType === 'gst'
+                        ? 'rounded-md bg-[#e8efff] px-2 py-0.5 text-xs font-medium text-[#2563eb]'
+                        : 'rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground'
+                    }
+                  >
+                    {invoice.invoiceType === 'gst'
+                      ? 'GST'
+                      : 'Non-GST'}
+                  </span>
                 </TableCell>
 
-                <TableCell className="text-right whitespace-nowrap">
+                <TableCell className="text-right whitespace-nowrap tabular-nums">
                   {formatCurrency(
                     invoice.totalAmount,
                   )}
                 </TableCell>
 
-                <TableCell className="text-right whitespace-nowrap text-[#267d68]">
-                  {formatCurrency(item.paidAmount)}
+                <TableCell className="text-right whitespace-nowrap tabular-nums text-[#267d68]">
+                  <div>{formatCurrency(item.paidAmount)}</div>
+                  {item.paidAmount > 0 && invoice.totalAmount > 0 && (
+                    <div className="mt-1 ml-auto h-1 w-16 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-[#267d68]"
+                        style={{
+                          width: `${Math.min(100, Math.round((item.paidAmount / invoice.totalAmount) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                 </TableCell>
 
-                <TableCell className="text-right font-semibold whitespace-nowrap text-[#b45309]">
+                <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums text-[#b45309]">
                   {formatCurrency(
                     item.outstandingAmount,
                   )}

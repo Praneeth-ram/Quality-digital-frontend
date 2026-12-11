@@ -51,8 +51,7 @@ export default function BillingOverview({
   ]
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <button
             key={card.label}
@@ -98,58 +97,6 @@ export default function BillingOverview({
             )}
           </p>
         </div>
-
-        <div className="col-span-2 rounded-xl bg-[#18211f] p-4 text-white xl:col-span-1">
-          <div className="flex size-10 items-center justify-center rounded-lg bg-white/10">
-            <Receipt className="size-5 text-[#f5a482]" />
-          </div>
-
-          <p className="mt-4 text-xs text-white/60">
-            Total invoiced
-          </p>
-
-          <p className="mt-1 text-xl font-bold tabular-nums">
-            {formatCurrency(
-              metrics.totalInvoiced,
-            )}
-          </p>
-
-          <p className="mt-1 text-[11px] text-white/50">
-            All issued invoices
-          </p>
-        </div>
-      </div>
-
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <ClipboardList className="size-5" />
-          </div>
-
-          <div>
-            <p className="text-sm font-semibold">
-              Ready for billing
-            </p>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              {metrics.unbilledJobs} completed,
-              priced and unreserved jobs
-            </p>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">
-            Unbilled value before GST
-          </p>
-
-          <p className="mt-1 text-xl font-bold text-primary">
-            {formatCurrency(
-              metrics.unbilledValue,
-            )}
-          </p>
-        </div>
-      </section>
     </div>
   )
 }

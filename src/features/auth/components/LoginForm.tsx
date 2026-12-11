@@ -266,7 +266,7 @@ export default function LoginForm() {
           onClick={handleDemoLogin}
           className="h-10 w-full"
         >
-          Continue as Demo User
+          Continue as Super Admin
           <ArrowRight className="size-4" />
         </Button>
       </div>

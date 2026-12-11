@@ -5,7 +5,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .min(1, 'Email address is required.')
-    .pipe(z.email('Enter a valid email address.')),
+    .email('Enter a valid email address.'),
 
   password: z
     .string()
