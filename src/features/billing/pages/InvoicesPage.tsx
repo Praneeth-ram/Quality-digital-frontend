@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
+  SlidersHorizontal,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -52,6 +53,8 @@ export default function InvoicesPage() {
 
   const [createOpen, setCreateOpen] =
     useState(false)
+
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const selectedInvoice = billing.invoices.find(
     (invoice) => invoice.id === selectedId,
@@ -101,13 +104,13 @@ export default function InvoicesPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <main className="min-w-0 space-y-6 pb-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Receipt className="size-6 text-primary" />
 
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="text-3xl font-bold tracking-tight">
               Billing & Invoicing
             </h1>
           </div>
@@ -123,44 +126,6 @@ export default function InvoicesPage() {
           Create invoice
         </Button>
       </header>
-
-      <section className="relative overflow-hidden rounded-xl bg-[#18211f] p-6 text-white">
-        <div className="relative z-10 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#f5a482]">
-              <LockKeyhole className="size-3.5" />
-              Owner-only workspace
-            </div>
-
-            <h2 className="mt-3 text-xl font-bold sm:text-2xl">
-              From completed jobs to accurate invoices.
-            </h2>
-
-            <p className="mt-2 text-sm leading-relaxed text-white/60">
-              Consolidate customer jobs, prepare GST
-              or non-GST invoices and manage flexible
-              billing periods without duplicate billing.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-              <p className="text-xs text-white/60">Total invoiced</p>
-              <p className="mt-2 text-lg font-bold text-[#8fd5b9] tabular-nums">
-                {billing.metrics.issuedInvoices} issued
-              </p>
-            </div>
-            <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-              <p className="text-xs text-white/60">Ready for billing</p>
-              <p className="mt-2 text-lg font-bold text-[#f5bc7e] tabular-nums">
-                {billing.metrics.unbilledJobs} jobs
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <Receipt className="absolute -bottom-10 -right-5 size-48 rotate-[-15deg] text-white/5" />
-      </section>
 
       <BillingOverview
         metrics={billing.metrics}
@@ -204,7 +169,7 @@ export default function InvoicesPage() {
 
             <Input
               aria-label="Search invoices"
-              placeholder="Search invoice, customer or job..."
+              placeholder="Search by invoice no., customer, job or GSTIN..."
               value={billing.search}
               onChange={(event) =>
                 billing.setSearch(
@@ -215,6 +180,11 @@ export default function InvoicesPage() {
             />
           </div>
 
+          <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal className="size-3.5" />
+            Filters
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -229,9 +199,10 @@ export default function InvoicesPage() {
             <RotateCcw className="size-3.5" />
             Reset filters
           </Button>
+          </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {filtersOpen && <div className="grid gap-3 border-t pt-4 sm:grid-cols-2 xl:grid-cols-5">
           <div className="space-y-2">
             <Label>Status</Label>
 
@@ -380,7 +351,7 @@ export default function InvoicesPage() {
               }
             />
           </div>
-        </div>
+        </div>}
 
         <p className="text-xs text-muted-foreground">
           {billing.filteredRows.length} matching invoices
@@ -462,6 +433,6 @@ export default function InvoicesPage() {
         Financial information is restricted to
         the shop owner.
       </footer>
-    </div>
+    </main>
   )
 }

@@ -57,123 +57,58 @@ export default function PaymentsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PaymentsHeader
         onRecordPayment={() =>
           setDialog({ open: true })
         }
       />
 
-      <section className="relative isolate overflow-hidden rounded-xl bg-[#18211f] p-6 text-white">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 -z-10 size-72 rounded-full border-[36px] border-white/5"
-        />
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold tracking-widest text-[#8fd5b9] uppercase">
-              <ArrowDownLeft className="size-4" />
-              Receivables overview
-            </div>
-
-            <h2 className="text-xl font-semibold">
-              Keep every payment accounted for.
-            </h2>
-
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-white/60">
-              Track incoming receipts, settle invoices
-              and maintain accurate customer balances.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-                <p className="text-xs text-white/60">
-                  Monthly collections
-                </p>
-
-                <p className="mt-3 text-xl font-bold text-[#8fd5b9] tabular-nums">
-                  {formatCurrency(
-                    data.metrics.receivedThisMonth,
-                  )}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-                <p className="text-xs text-white/60">
-                  Pending collections
-                </p>
-
-                <p className="mt-3 text-xl font-bold text-[#f5bc7e] tabular-nums">
-                  {formatCurrency(
-                    data.metrics.outstanding,
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {(() => {
-              const total = data.metrics.receivedThisMonth + data.metrics.outstanding
-              const pct = total > 0 ? Math.round((data.metrics.receivedThisMonth / total) * 100) : 100
-              return (
-                <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-2.5">
-                  <div className="flex items-center justify-between text-[11px] text-white/70">
-                    <span>Collection ratio</span>
-                    <span className="font-semibold text-[#8fd5b9] tabular-nums">{pct}% collected</span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-[#267d68] transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              )
-            })()}
-          </div>
-        </div>
-      </section>
-
       <PaymentsOverview metrics={data.metrics} />
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <div className="border-b bg-muted/20 p-4">
-          <Tabs
-            value={data.view}
-            onValueChange={(value) =>
-              data.setView(value as PaymentView)
-            }
-          >
-            <TabsList>
-              <TabsTrigger value="payments">
-                <Wallet className="size-4" />
+      <section className="overflow-hidden rounded-xl border bg-card">
+        <div className="border-b bg-muted/20 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => data.setView('payments')}
+              className={
+                data.view === 'payments'
+                  ? 'inline-flex items-center gap-2 rounded-full bg-[#18211f] px-3.5 py-1.5 text-xs font-medium text-white transition-colors'
+                  : 'inline-flex items-center gap-2 rounded-full bg-muted/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+              }
+            >
+              <Wallet className="size-3.5" />
+              Payment History
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] tabular-nums">
+                {data.metrics.totalPayments}
+              </span>
+            </button>
 
-                Payment history
-
-                <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
-                  {data.metrics.totalPayments}
-                </span>
-              </TabsTrigger>
-
-              <TabsTrigger value="outstanding">
-                <ReceiptText className="size-4" />
-
-                Outstanding dues
-
-                <span
-                  className={
-                    data.metrics.outstandingInvoiceCount > 0
-                      ? 'ml-1.5 rounded-full bg-[#fff3db] px-1.5 py-0.5 text-[11px] font-semibold text-[#b45309] tabular-nums'
-                      : 'ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums'
-                  }
-                >
-                  {data.metrics.outstandingInvoiceCount}
-                </span>
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            <button
+              type="button"
+              onClick={() => data.setView('outstanding')}
+              className={
+                data.view === 'outstanding'
+                  ? 'inline-flex items-center gap-2 rounded-full bg-[#18211f] px-3.5 py-1.5 text-xs font-medium text-white transition-colors'
+                  : 'inline-flex items-center gap-2 rounded-full bg-muted/60 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+              }
+            >
+              <ReceiptText className="size-3.5" />
+              Outstanding Dues
+              <span
+                className={
+                  data.view === 'outstanding'
+                    ? 'rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] tabular-nums'
+                    : data.metrics.outstandingInvoiceCount > 0
+                      ? 'rounded-full bg-[#fff3db] px-1.5 py-0.5 text-[11px] font-medium text-[#b45309] tabular-nums'
+                      : 'rounded-full bg-muted px-1.5 py-0.5 text-[11px] tabular-nums'
+                }
+              >
+                {data.metrics.outstandingInvoiceCount}
+              </span>
+            </button>
+          </div>
         </div>
 
         <PaymentsToolbar
@@ -216,13 +151,12 @@ export default function PaymentsPage() {
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
-          <p className="text-xs text-muted-foreground">
-            {data.totalRows} records · Page{' '}
-            {data.page} of {data.totalPages}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {data.totalRows} records · Page {data.page} of {data.totalPages}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
@@ -234,6 +168,21 @@ export default function PaymentsPage() {
               <ChevronLeft className="size-4" />
               Previous
             </Button>
+
+            {Array.from({ length: data.totalPages }, (_, i) => i + 1).map((pageNum) => (
+              <button
+                key={pageNum}
+                type="button"
+                onClick={() => data.setPage(pageNum)}
+                className={
+                  pageNum === data.page
+                    ? 'flex size-8 items-center justify-center rounded-md bg-[#18211f] text-xs font-medium text-white tabular-nums'
+                    : 'flex size-8 items-center justify-center rounded-md border text-xs font-medium text-muted-foreground tabular-nums hover:bg-muted'
+                }
+              >
+                {pageNum}
+              </button>
+            ))}
 
             <Button
               variant="outline"

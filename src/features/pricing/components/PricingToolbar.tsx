@@ -5,6 +5,7 @@ import {
   ClipboardList,
   History,
   X,
+  RotateCcw,
 } from 'lucide-react'
 
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,7 @@ interface PricingToolbarProps {
   search: string
   onSearchChange: (value: string) => void
   resultCount: number
+  onReset: () => void
 }
 
 const tabs = [
@@ -49,6 +51,7 @@ export default function PricingToolbar({
   search,
   onSearchChange,
   resultCount,
+  onReset,
 }: PricingToolbarProps) {
   return (
     <section className="rounded-xl border bg-card shadow-sm">
@@ -101,9 +104,9 @@ export default function PricingToolbar({
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <div className="flex items-center gap-2"><p className="text-xs text-muted-foreground">
             {resultCount} matching jobs
-          </p>
+          </p><Button variant="ghost" size="sm" onClick={onReset}><RotateCcw className="size-4" /> Reset</Button></div>
         </div>
       )}
     </section>

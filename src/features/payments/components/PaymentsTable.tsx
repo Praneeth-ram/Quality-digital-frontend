@@ -101,7 +101,7 @@ export default function PaymentsTable({
                 <TableCell>
                   <span
                     title={payment.id}
-                    className="font-mono text-xs font-medium"
+                    className="font-mono text-xs font-medium text-primary"
                   >
                     {payment.id.length > 18
                       ? `${payment.id.slice(0, 16)}…`
@@ -119,7 +119,7 @@ export default function PaymentsTable({
                   </p>
                 </TableCell>
 
-                <TableCell className="whitespace-nowrap text-xs">
+                <TableCell className="whitespace-nowrap text-xs font-normal tabular-nums text-muted-foreground">
                   {formatDate(payment.receivedAt)}
                 </TableCell>
 
@@ -133,17 +133,17 @@ export default function PaymentsTable({
                   {payment.reference || '—'}
                 </TableCell>
 
-                <TableCell className="text-right font-semibold whitespace-nowrap text-[#267d68]">
+                <TableCell className="text-right font-medium whitespace-nowrap tabular-nums text-[#267d68]">
                   {formatCurrency(payment.amount)}
                 </TableCell>
 
-                <TableCell className="text-right whitespace-nowrap">
+                <TableCell className="text-right font-normal whitespace-nowrap tabular-nums">
                   {formatCurrency(
                     summary.allocatedAmount,
                   )}
                 </TableCell>
 
-                <TableCell className="text-right whitespace-nowrap">
+                <TableCell className="text-right font-normal whitespace-nowrap tabular-nums">
                   <span
                     className={
                       summary.unallocatedAmount > 0

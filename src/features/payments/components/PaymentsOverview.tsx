@@ -62,32 +62,34 @@ export default function PaymentsOverview({
   ]
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {cards.map((card) => {
         const Icon = card.icon
 
         return (
           <section
             key={card.label}
-            className="rounded-xl border bg-card p-4 shadow-sm"
+            className="flex items-start justify-between gap-3 rounded-xl border bg-card p-4"
           >
-            <div
-              className={`mb-4 flex size-10 items-center justify-center rounded-lg ${card.background} ${card.color}`}
-            >
-              <Icon className="size-5" />
+            <div className="min-w-0">
+              <p className="text-xs font-normal text-muted-foreground">
+                {card.label}
+              </p>
+
+              <p className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums">
+                {formatCurrency(card.value)}
+              </p>
+
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                {card.description}
+              </p>
             </div>
 
-            <p className="text-xs font-medium text-muted-foreground">
-              {card.label}
-            </p>
-
-            <p className="mt-2 text-xl font-bold tabular-nums">
-              {formatCurrency(card.value)}
-            </p>
-
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              {card.description}
-            </p>
+            <div
+              className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${card.background} ${card.color}`}
+            >
+              <Icon className="size-4" />
+            </div>
           </section>
         )
       })}

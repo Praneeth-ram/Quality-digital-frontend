@@ -3,7 +3,6 @@ import {
   FileClock,
   CircleCheck,
   Wallet,
-  ClipboardList,
 } from 'lucide-react'
 
 import { formatCurrency } from '@/lib/formatters'

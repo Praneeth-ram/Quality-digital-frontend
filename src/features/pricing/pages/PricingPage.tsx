@@ -78,14 +78,14 @@ export default function PricingPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <main className="min-w-0 space-y-6 pb-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Tags className="size-6 text-primary" />
 
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Pricing Management (Super-Admin Only)
+            <h1 className="text-3xl font-bold tracking-tight">
+              Pricing Management
             </h1>
           </div>
 
@@ -100,27 +100,6 @@ export default function PricingPage() {
           Owner-only workspace
         </span>
       </header>
-
-      <section className="relative overflow-hidden rounded-xl bg-[#18211f] p-6 text-white">
-        <div className="relative z-10 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[#f5a482]">
-            Financial control
-          </p>
-
-          <h2 className="mt-3 text-xl font-bold sm:text-2xl">
-            Every job. Every charge. Complete visibility.
-          </h2>
-
-          <p className="mt-2 text-sm leading-relaxed text-white/60">
-            Configure base printing rates, add finishing
-            charges and apply job-specific discounts.
-            Saved prices remain independent of future
-            catalogue rate changes.
-          </p>
-        </div>
-
-        <Tags className="absolute -bottom-10 -right-5 size-48 rotate-[-15deg] text-white/5" />
-      </section>
 
       <PricingOverview
         metrics={pricing.metrics}
@@ -137,6 +116,10 @@ export default function PricingPage() {
         search={pricing.search}
         onSearchChange={pricing.changeSearch}
         resultCount={pricing.filteredRows.length}
+        onReset={() => {
+          pricing.changeSearch('')
+          pricing.changeFilter('all')
+        }}
       />
 
       {pricing.view === 'jobs' && (
@@ -228,6 +211,6 @@ export default function PricingPage() {
 
         Pricing information is restricted to the shop owner.
       </footer>
-    </div>
+    </main>
   )
 }

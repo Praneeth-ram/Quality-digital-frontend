@@ -60,51 +60,50 @@ export default function PricingOverview({
   ]
 
   return (
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {cards.map((card) => (
         <button
           key={card.label}
           type="button"
           onClick={() => onFilterChange(card.filter)}
           aria-pressed={filter === card.filter}
-          className={`rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:border-primary ${
+          className={`grid min-h-[100px] grid-cols-[1fr_auto] items-center rounded-xl border bg-card p-4 text-left shadow-sm transition-all hover:border-primary ${
             filter === card.filter
               ? 'border-primary ring-1 ring-primary/20'
               : ''
           }`}
         >
+          <div className="order-2 flex size-11 items-center justify-center rounded-xl">
           <div
             className={`flex size-10 items-center justify-center rounded-lg ${card.color}`}
           >
             <card.icon className="size-5" />
           </div>
+          </div>
 
-          <p className="mt-4 text-xs font-medium text-muted-foreground">
+          <div className="order-1"><p className="text-xs font-medium text-muted-foreground">
             {card.label}
-          </p>
-
-          <p className="mt-1 text-2xl font-bold tabular-nums">
+          </p><p className="mt-1 text-2xl font-bold tabular-nums">
             {card.value}
-          </p>
+          </p></div>
         </button>
       ))}
 
-      <div className="col-span-2 rounded-xl bg-[#18211f] p-4 text-white shadow-sm xl:col-span-1">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-white/10">
-          <IndianRupee className="size-5 text-[#f5a482]" />
-        </div>
-
-        <p className="mt-4 text-xs font-medium text-white/60">
+      <div className="col-span-2 grid min-h-[100px] grid-cols-[1fr_auto] items-center rounded-xl bg-[#18211f] p-4 text-white shadow-sm sm:col-span-1 xl:col-span-1">
+        <div>
+        <p className="text-xs font-medium text-white/60">
           Unbilled job value
         </p>
-
         <p className="mt-1 text-xl font-bold tabular-nums">
           {formatCurrency(metrics.unbilledValue)}
         </p>
-
         <p className="mt-1 text-[11px] text-white/50">
           Before GST
         </p>
+        </div>
+        <div className="flex size-11 items-center justify-center rounded-xl bg-white/10">
+          <IndianRupee className="size-5 text-[#f5a482]" />
+        </div>
       </div>
     </div>
   )

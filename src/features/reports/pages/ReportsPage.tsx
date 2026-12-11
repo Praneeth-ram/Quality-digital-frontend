@@ -54,8 +54,20 @@ function inRange(value: string, from: string, to: string) {
 }
 
 function Stat({ label, value, icon: Icon, tone = 'green' }: { label: string; value: string | number; icon: LucideIcon; tone?: 'green' | 'orange' | 'red' }) {
-  const tones = { green: 'bg-[#e4f2ec] text-[#247B63]', orange: 'bg-[#fce9df] text-[#b74a20]', red: 'bg-[#feecec] text-[#dc2626]' }
-  return <Card className="shadow-sm"><CardContent className="flex items-center gap-3 p-4"><div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tones[tone]}`}><Icon className="size-[18px]" /></div><div className="min-w-0"><p className="truncate text-lg font-bold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></CardContent></Card>
+  const tones = { green: 'bg-[#e4f2ec] text-[#267d68]', orange: 'bg-[#fce9df] text-[#b74a20]', red: 'bg-[#feecec] text-[#dc2626]' }
+  return (
+    <Card>
+      <CardContent className="flex items-start justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <p className="text-xs font-normal text-muted-foreground">{label}</p>
+          <p className="mt-1.5 truncate text-xl font-semibold tracking-tight tabular-nums">{value}</p>
+        </div>
+        <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tones[tone]}`}>
+          <Icon className="size-4" />
+        </div>
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function ReportsPage() {
@@ -173,85 +185,165 @@ export default function ReportsPage() {
 
     <section className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-sm"><div className="flex items-center gap-2 text-xs font-semibold"><CalendarDays className="size-4 text-primary" />Reporting period</div><Select value={preset} onValueChange={(value) => setPreset(value as DatePreset)}><SelectTrigger className="h-8 w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All time</SelectItem><SelectItem value="today">Today</SelectItem><SelectItem value="yesterday">Yesterday</SelectItem><SelectItem value="7d">Last 7 days</SelectItem><SelectItem value="30d">Last 30 days</SelectItem><SelectItem value="month">This month</SelectItem><SelectItem value="last-month">Last month</SelectItem><SelectItem value="custom">Custom range</SelectItem></SelectContent></Select>{preset === 'custom' && <><Input aria-label="From date" type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="h-8 w-36" /><Input aria-label="To date" type="date" value={to} onChange={(event) => setTo(event.target.value)} className="h-8 w-36" /></>}{tab !== 'inventory' && tab !== 'billing' && <Select value={customerId} onValueChange={setCustomerId}><SelectTrigger className="h-8 w-40"><SelectValue placeholder="All customers" /></SelectTrigger><SelectContent><SelectItem value="all">All customers</SelectItem>{customers.map((customer) => <SelectItem key={customer.id} value={customer.id}>{customer.name}</SelectItem>)}</SelectContent></Select>}{['jobs', 'machines'].includes(tab) && <Select value={machineId} onValueChange={setMachineId}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All machines" /></SelectTrigger><SelectContent><SelectItem value="all">All machines</SelectItem>{machines.map((machine) => <SelectItem key={machine.id} value={machine.id}>{machine.name}</SelectItem>)}</SelectContent></Select>}{tab === 'jobs' && <><Select value={status} onValueChange={(value) => setStatus(value as JobStatus | 'all')}><SelectTrigger className="h-32 w-36"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{Object.entries(JOB_STATUS_LABELS).map(([key, label]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent></Select><Select value={product} onValueChange={setProduct}><SelectTrigger className="h-8 w-36"><SelectValue placeholder="All products" /></SelectTrigger><SelectContent><SelectItem value="all">All products</SelectItem>{products.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></>}{activeFilterCount > 0 && <span className="rounded-full bg-[#fce9df] px-2 py-1 text-[11px] font-medium text-[#b74a20]">{activeFilterCount} filters</span>}<Button variant="ghost" size="sm" onClick={reset}><RefreshCcw className="size-3.5" /> Reset</Button></section>
 
-    {tab === 'overview' && <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Total jobs" value={filteredJobs.length} icon={FileText} />
-        <Stat label="Completed jobs" value={completed.length} icon={Activity} />
-        <Stat label="Active jobs" value={active.length} icon={Wrench} tone="orange" />
-        <Stat label="Overdue jobs" value={overdue.length} icon={Activity} tone="red" />
-      </div>
-      {user.role === 'super_admin' && (
+    {tab === 'overview' && (
+      <div className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Stat label="Total invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} />
-          <Stat label="Payments received" value={formatCurrency(paid)} icon={IndianRupee} />
-          <Stat label="Outstanding dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" />
-          <Stat label="Collection rate" value={invoiced ? `${Math.round((paid / invoiced) * 100)}%` : '0%'} icon={Activity} />
+          <Stat label="Total Jobs" value={filteredJobs.length} icon={FileText} />
+          <Stat label="Completed Jobs" value={completed.length} icon={Activity} />
+          <Stat label="Active Jobs" value={active.length} icon={Wrench} tone="orange" />
+          <Stat label="Overdue Jobs" value={overdue.length} icon={Activity} tone="red" />
+          {user.role === 'super_admin' && (
+            <>
+              <Stat label="Total Invoiced" value={formatCurrency(invoiced)} icon={IndianRupee} />
+              <Stat label="Payments Received" value={formatCurrency(paid)} icon={IndianRupee} />
+              <Stat label="Outstanding Dues" value={formatCurrency(outstanding)} icon={IndianRupee} tone="orange" />
+              <Stat label="Collection Rate" value={invoiced ? `${Math.round((paid / invoiced) * 100)}%` : '0%'} icon={Activity} />
+            </>
+          )}
         </div>
-      )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Jobs by lifecycle status" subtitle="Current stage breakdown" metric={`${filteredJobs.length} jobs`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={statusData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <Tooltip />
-              <Bar dataKey="jobs" fill="#e96532" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Job creation versus completion" subtitle="Monthly throughput trend" metric={`${completed.length} done`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={trends}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
-              <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <Tooltip />
-              <Legend />
-              <Line dataKey="created" name="Created" stroke="#e96532" strokeWidth={2} dot={{ r: 3 }} />
-              <Line dataKey="completed" name="Completed" stroke="#267d68" strokeWidth={2} dot={{ r: 3 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-      </div>
-      <div className={`grid gap-4 ${user.role === 'super_admin' ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
-        <ChartCard title="Machine workload" subtitle="Assigned jobs per printer" metric={`${machines.length} machines`}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={machineData}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
-              <Tooltip />
-              <Bar dataKey="jobs" fill="#267d68" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <ChartCard title="Completion distribution" subtitle="Completed vs. active" metric={filteredJobs.length ? `${Math.round((completed.length / filteredJobs.length) * 100)}%` : '0%'}>
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={completionData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>
-                {completionData.map((entry, index) => <Cell key={entry.name} fill={index ? '#e96532' : '#267d68'} />)}
-              </Pie>
-              <Tooltip />
-              <Legend />
-            </PieChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        {user.role === 'super_admin' && (
-          <ChartCard title="Billing and collection" subtitle="Paid vs. outstanding" metric={formatCurrency(invoiced)}>
+
+        {/* Section A — Operational Analytics (65:35) */}
+        <div className="grid gap-4 lg:grid-cols-[1.85fr_1fr]">
+          <ChartCard title="Job Creation vs Completion" subtitle="Monthly throughput trend" metric={`${completed.length} done`} heightClass="h-[290px]">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={52} outerRadius={78} paddingAngle={3}>
-                  {paymentData.map((entry, index) => <Cell key={entry.name} fill={index ? '#e96532' : '#267d68'} />)}
-                </Pie>
-                <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-                <Legend />
-              </PieChart>
+              <LineChart data={trends}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
+                <XAxis dataKey="month" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Line dataKey="created" name="Created" stroke="#e96532" strokeWidth={2} dot={{ r: 3 }} />
+                <Line dataKey="completed" name="Completed" stroke="#267d68" strokeWidth={2} dot={{ r: 3 }} />
+              </LineChart>
             </ResponsiveContainer>
           </ChartCard>
-        )}
+
+          <Card className="flex flex-col overflow-hidden">
+            <CardHeader className="flex-row items-center justify-between gap-2 border-b bg-muted/20 py-3">
+              <div className="min-w-0">
+                <CardTitle className="truncate text-sm font-medium">Completion Distribution</CardTitle>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">Completed vs. active</p>
+              </div>
+              <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{filteredJobs.length} total</span>
+            </CardHeader>
+            <CardContent className="flex flex-1 flex-col justify-between p-5">
+              <div className="relative h-[200px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={completionData} dataKey="value" nameKey="name" innerRadius={56} outerRadius={78} paddingAngle={3}>
+                      {completionData.map((entry, index) => <Cell key={entry.name} fill={index ? '#e96532' : '#267d68'} />)}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-semibold tabular-nums">
+                    {filteredJobs.length ? `${Math.round((completed.length / filteredJobs.length) * 100)}%` : '0%'}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">Completed</span>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3 text-xs">
+                <div className="flex items-center justify-between rounded-lg bg-muted/30 px-3 py-2">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <span className="size-2 rounded-full bg-[#267d68]" />
+                    Completed
+                  </span>
+                  <span className="font-semibold tabular-nums">{completed.length}</span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg bg-muted/30 px-3 py-2">
+                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                    <span className="size-2 rounded-full bg-[#e96532]" />
+                    Active
+                  </span>
+                  <span className="font-semibold tabular-nums">{active.length}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Section B — Production Analytics (50:50) */}
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ChartCard title="Jobs by Lifecycle Status" subtitle="All 7 lifecycle stages" metric={`${filteredJobs.length} jobs`} heightClass="h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={statusData}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e0e5df" />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Bar dataKey="jobs" fill="#e96532" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+
+          <ChartCard title="Machine Workload" subtitle="Assigned jobs per printer" metric={`${machines.length} machines`} heightClass="h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart layout="vertical" data={machineData}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e0e5df" />
+                <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: '#78837f' }} axisLine={false} tickLine={false} />
+                <Tooltip />
+                <Bar dataKey="jobs" fill="#267d68" radius={[0, 4, 4, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartCard>
+        </div>
+
+        {/* Section C — Financial Analytics */}
+        {user.role === 'super_admin' && (() => {
+          const collectedPct = invoiced > 0 ? Math.min(100, Math.round((paid / invoiced) * 100)) : 0
+          const outstandingPct = invoiced > 0 ? Math.max(0, 100 - collectedPct) : 0
+          return (
+            <Card className="overflow-hidden">
+              <CardHeader className="flex-row items-center justify-between gap-2 border-b bg-muted/20 py-3">
+                <div>
+                  <CardTitle className="text-sm font-medium">Financial Summary</CardTitle>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Invoiced vs. collected and outstanding amounts</p>
+                </div>
+                <span className="text-xs font-medium text-[#267d68] tabular-nums">{collectedPct}% collected</span>
+              </CardHeader>
+              <CardContent className="space-y-4 p-5">
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Total Invoiced</p>
+                    <p className="mt-1 text-lg font-semibold tabular-nums">{formatCurrency(invoiced)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Collected Amount</p>
+                    <p className="mt-1 text-lg font-semibold text-[#267d68] tabular-nums">{formatCurrency(paid)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Outstanding Amount</p>
+                    <p className="mt-1 text-lg font-semibold text-[#e96532] tabular-nums">{formatCurrency(outstanding)}</p>
+                  </div>
+                </div>
+
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted flex">
+                  {collectedPct > 0 && (
+                    <div className="h-full bg-[#267d68]" style={{ width: `${collectedPct}%` }} />
+                  )}
+                  {outstandingPct > 0 && (
+                    <div className="h-full bg-[#e96532]" style={{ width: `${outstandingPct}%` }} />
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-5 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#267d68]" />
+                    Collected ({collectedPct}%)
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#e96532]" />
+                    Outstanding ({outstandingPct}%)
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })()}
       </div>
-    </>}
+    )}
 
     {tab === 'overview' && <OverviewExtras jobs={filteredJobs} customerName={customerName} onOpenReport={setTab} />}
     {tab !== 'overview' && <><ReportTabKpis tab={tab} jobs={filteredJobs.length} active={active.length} completed={completed.length} delivered={filteredJobs.filter((job) => job.status === 'delivered').length} overdue={overdue.length} machines={machines.length} assigned={machineData.reduce((sum, item) => sum + item.jobs, 0)} customerCount={customerData.length} customerJobs={customerData.reduce((sum, item) => sum + item.jobs, 0)} inventoryCount={inventory.length} lowStock={inventory.filter((item) => item.currentStock > 0 && item.currentStock <= item.minimumStock).length} outOfStock={inventory.filter((item) => item.currentStock <= 0).length} stockTransactions={stockMovements.length} invoiced={invoiced} paid={paid} outstanding={outstanding} /><ReportTabVisuals tab={tab} statusData={statusData} trends={trends} machineData={machineData} machineTurnaround={machineTurnaround} customerVolume={customerVolume} customerTypeData={customerTypeData} inventoryData={inventoryData} billingTypeData={billingTypeData} invoicePaymentData={invoicePaymentData} /></>}
@@ -273,17 +365,17 @@ function ReportCard({ title, icon: Icon, children }: { title: string; icon: Luci
   return <Card className="overflow-hidden shadow-sm"><CardHeader className="flex-row items-center gap-2 border-b bg-muted/20 py-3"><Icon className="size-4 text-primary" /><CardTitle className="text-sm">{title}</CardTitle></CardHeader><CardContent className="p-0">{children}</CardContent></Card>
 }
 
-function ChartCard({ title, subtitle, metric, children }: { title: string; subtitle?: string; metric?: string; children: ReactNode }) {
+function ChartCard({ title, subtitle, metric, heightClass = 'h-[280px]', children }: { title: string; subtitle?: string; metric?: string; heightClass?: string; children: ReactNode }) {
   return (
-    <Card className="overflow-hidden shadow-sm">
+    <Card className="overflow-hidden">
       <CardHeader className="flex-row items-center justify-between gap-2 border-b bg-muted/20 py-3">
         <div className="min-w-0">
-          <CardTitle className="truncate text-sm">{title}</CardTitle>
+          <CardTitle className="truncate text-sm font-medium">{title}</CardTitle>
           {subtitle && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>}
         </div>
-        {metric && <span className="shrink-0 text-xs font-semibold text-foreground tabular-nums">{metric}</span>}
+        {metric && <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">{metric}</span>}
       </CardHeader>
-      <CardContent className="h-[280px] pt-4">{children}</CardContent>
+      <CardContent className={`${heightClass} p-5`}>{children}</CardContent>
     </Card>
   )
 }
