@@ -1,13 +1,11 @@
 import { useState } from 'react'
 
 import {
-  Receipt,
   Printer,
   Pencil,
   Trash2,
   CircleCheck,
   LockKeyhole,
-  CalendarDays,
   History,
 } from 'lucide-react'
 
@@ -16,14 +14,17 @@ import { toast } from 'sonner'
 import {
   Sheet,
   SheetContent,
-  SheetHeader,
   SheetTitle,
-  SheetDescription,
 } from '@/components/ui/sheet'
-
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-
 import {
   Table,
   TableBody,
@@ -37,7 +38,6 @@ import { useFinanceStore } from '@/stores/financeStore'
 import { useCustomerStore } from '@/stores/customerStore'
 import { useJobStore } from '@/stores/jobStore'
 import { usePricingStore } from '@/stores/pricingStore'
-
 import { catalogueService } from '@/services/mock/catalogueservice'
 
 import {
@@ -62,9 +62,7 @@ import {
 
 import { printInvoice } from '../utils/printInvoice'
 
-import type {
-  DetailedInvoice,
-} from '../types/billingtypes'
+import type { DetailedInvoice } from '../types/billingtypes'
 
 interface InvoiceDetailsSheetProps {
   invoice: DetailedInvoice
@@ -72,60 +70,39 @@ interface InvoiceDetailsSheetProps {
   onEdit: () => void
 }
 
+type InvoiceTab = 'overview' | 'activity'
+
 export default function InvoiceDetailsSheet({
   invoice,
   onClose,
   onEdit,
 }: InvoiceDetailsSheetProps) {
-  const allocations = useFinanceStore(
-    (state) => state.allocations,
-  )
+  const allocations = useFinanceStore((state) => state.allocations)
+  const auditHistory = useFinanceStore((state) => state.billingAuditHistory)
+  const issueInvoice = useFinanceStore((state) => state.issueInvoice)
+  const deleteDraft = useFinanceStore((state) => state.deleteDraft)
 
-  const auditHistory = useFinanceStore(
-    (state) => state.billingAuditHistory,
-  )
-
-  const issueInvoice = useFinanceStore(
-    (state) => state.issueInvoice,
-  )
-
-  const deleteDraft = useFinanceStore(
-    (state) => state.deleteDraft,
-  )
-
-  const [confirmation, setConfirmation] =
-    useState<'issue' | 'delete' | null>(null)
-
-  const [confirmed, setConfirmed] =
-    useState(false)
-
+  const [activeTab, setActiveTab] = useState<InvoiceTab>('overview')
+  const [confirmation, setConfirmation] = useState<'issue' | 'delete' | null>(null)
+  const [confirmed, setConfirmed] = useState(false)
   const [error, setError] = useState('')
 
   const customer = invoice.customerSnapshot
+  const paidAmount = getInvoicePaidAmount(invoice, allocations)
+  const outstanding = getInvoiceOutstanding(invoice, allocations)
+  const paymentStatus = getInvoicePaymentStatus(invoice, allocations)
 
-  const paidAmount = getInvoicePaidAmount(
-    invoice,
-    allocations,
-  )
+  const history = auditHistory
+    .filter((entry) => entry.invoiceId === invoice.id)
+    .sort((a, b) => new Date(b.performedAt).getTime() - new Date(a.performedAt).getTime())
 
-  const outstanding = getInvoiceOutstanding(
-    invoice,
-    allocations,
-  )
+  const isIssued = invoice.status === 'issued'
+  const paidPct =
+    invoice.totalAmount > 0
+      ? Math.min(100, Math.round((paidAmount / invoice.totalAmount) * 100))
+      : 0
 
-  const paymentStatus = getInvoicePaymentStatus(
-    invoice,
-    allocations,
-  )
-
-  const history = auditHistory.filter(
-    (entry) =>
-      entry.invoiceId === invoice.id,
-  )
-
-  function requestConfirmation(
-    action: 'issue' | 'delete',
-  ) {
+  function requestConfirmation(action: 'issue' | 'delete') {
     setConfirmation(action)
     setConfirmed(false)
     setError('')
@@ -137,538 +114,381 @@ export default function InvoiceDetailsSheet({
     try {
       if (confirmation === 'delete') {
         deleteDraft(invoice.id)
-
-        toast.success('Invoice draft deleted.')
-
+        toast.success('Draft invoice deleted.')
+        setConfirmation(null)
         onClose()
-        return
-      }
-
-      const currentCustomer =
-        useCustomerStore
-          .getState()
-          .customers.find(
-            (item) =>
-              item.id === invoice.customerId,
-          )
-
-      if (!currentCustomer) {
-        throw new Error('Customer not found.')
-      }
-
-      const pricingStore =
-        usePricingStore.getState()
-
-      pricingStore.initialize()
-
-      const issued = issueInvoice(
-        invoice.id,
-        {
-          customer: currentCustomer,
-
+      } else {
+        issueInvoice(invoice.id, {
+          customer: useCustomerStore.getState().customers.find((c) => c.id === invoice.customerId),
           jobs: useJobStore.getState().jobs,
-
-          pricing:
-            usePricingStore.getState().jobPricing,
-        },
-      )
-
-      toast.success(
-        `${issued.invoiceNumber} issued successfully.`,
-      )
-
-      setConfirmation(null)
-      setConfirmed(false)
-      setError('')
+          pricing: usePricingStore.getState().jobPricing,
+        })
+        toast.success('Invoice issued successfully.')
+        setConfirmation(null)
+      }
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to complete action.',
-      )
-    }
-  }
-
-  function handlePrint() {
-    try {
-      printInvoice(invoice)
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Unable to print invoice.',
-      )
+      setError(err instanceof Error ? err.message : 'Action failed.')
     }
   }
 
   return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <SheetContent
-        side="right"
-        variant="modal"
-        className="flex flex-col gap-0 overflow-hidden bg-background p-0"
+    <>
+      <Sheet
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose()
+        }}
       >
-        <SheetHeader className="shrink-0 border-b bg-card p-5 pr-12">
-          <div className="flex items-center gap-2">
-            <Receipt className="size-4 text-primary" />
-
-            <span className="font-mono text-xs text-muted-foreground">
-              {invoice.invoiceNumber ||
-                'Unissued invoice draft'}
-            </span>
-          </div>
-
-          <SheetTitle className="text-xl">
-            Invoice details
-          </SheetTitle>
-
-          <SheetDescription>
-            {customer.name} ·{' '}
-            {
-              BILLING_TYPE_LABELS[
-                invoice.billingType
-              ]
-            }
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
-          <section className="rounded-xl bg-[#18211f] p-5 text-white shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-white/60">
-                {
-                  INVOICE_TYPE_LABELS[
-                    invoice.invoiceType
-                  ]
-                }
-              </p>
-
+        <SheetContent
+          side="right"
+          variant="modal"
+          className="flex w-full flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[1060px]"
+        >
+          {/* Fixed Header */}
+          <header className="shrink-0 border-b bg-card px-6 py-4 pr-12">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SheetTitle className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">
+                {invoice.invoiceNumber}
+              </SheetTitle>
               <span
-                className={`rounded-md px-2 py-1 text-xs font-medium ${
-                  INVOICE_STATUS_STYLES[
-                    invoice.status
-                  ]
-                }`}
+                className={`rounded-md px-2 py-0.5 text-xs font-medium ${INVOICE_STATUS_STYLES[invoice.status]}`}
               >
-                {
-                  INVOICE_STATUS_LABELS[
-                    invoice.status
-                  ]
-                }
+                {INVOICE_STATUS_LABELS[invoice.status]}
               </span>
             </div>
 
-            <p className="mt-4 text-xs text-white/60">
-              Invoice total
-            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{customer.name}</span>
+              <span>·</span>
+              <span>{BILLING_TYPE_LABELS[invoice.billingType]}</span>
+              <span>·</span>
+              <span>{INVOICE_TYPE_LABELS[invoice.invoiceType]}</span>
+              <span>·</span>
+              <span>{PAYMENT_STATUS_LABELS[paymentStatus]}</span>
+            </div>
+          </header>
 
-            <p className="mt-1 text-3xl font-bold tabular-nums">
-              {formatCurrency(
-                invoice.totalAmount,
-              )}
-            </p>
+          {/* Underline-style Navigation Tabs */}
+          <nav className="shrink-0 border-b bg-card px-6">
+            <div className="flex gap-6">
+              <button
+                type="button"
+                onClick={() => setActiveTab('overview')}
+                className={`border-b-2 py-3 text-sm font-medium transition-colors ${
+                  activeTab === 'overview'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Invoice Overview
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('activity')}
+                className={`flex items-center gap-1.5 border-b-2 py-3 text-sm font-medium transition-colors ${
+                  activeTab === 'activity'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Billing Activity
+                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground tabular-nums">
+                  {history.length}
+                </span>
+              </button>
+            </div>
+          </nav>
 
-            {invoice.status === 'issued' && (
-              <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
-                <div>
-                  <p className="text-xs text-white/60">
-                    Paid amount
-                  </p>
+          {/* Scrollable Content Area */}
+          <div className="min-h-0 flex-1 overflow-y-auto p-6">
+            {activeTab === 'overview' && (
+              <div className="space-y-5">
+                {/* Financial Summary */}
+                <section className="rounded-xl border bg-card p-5">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="rounded-lg border bg-muted/20 p-3.5">
+                      <p className="text-xs text-muted-foreground">Invoice Total</p>
+                      <p className="mt-1 text-lg font-medium tabular-nums">
+                        {formatCurrency(invoice.totalAmount)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border bg-muted/20 p-3.5">
+                      <p className="text-xs text-muted-foreground">Paid Amount</p>
+                      <p className="mt-1 text-lg font-medium text-[#267d68] tabular-nums">
+                        {formatCurrency(paidAmount)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border bg-muted/20 p-3.5">
+                      <p className="text-xs text-muted-foreground">Outstanding Amount</p>
+                      <p className="mt-1 text-lg font-medium text-[#e96532] tabular-nums">
+                        {formatCurrency(outstanding)}
+                      </p>
+                    </div>
+                  </div>
 
-                  <p className="mt-1 text-lg font-semibold text-[#8fd5b9]">
-                    {formatCurrency(paidAmount)}
-                  </p>
+                  {isIssued && (
+                    <div className="mt-4 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>Payment progress</span>
+                        <span className="font-medium text-foreground tabular-nums">{paidPct}% paid</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-[#267d68] transition-all"
+                          style={{ width: `${paidPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* Customer & Billing Info */}
+                <div className="grid gap-5 md:grid-cols-2">
+                  <section className="rounded-xl border bg-card p-5">
+                    <h3 className="mb-3 text-sm font-medium">Customer Details</h3>
+                    <div className="space-y-2 text-[13px]">
+                      <p className="font-medium text-foreground">{customer.name}</p>
+                      {customer.phone && <p className="text-muted-foreground">{customer.phone}</p>}
+                      {customer.address && <p className="text-muted-foreground">{customer.address}</p>}
+                      {customer.gstin && (
+                        <p className="text-xs text-muted-foreground">
+                          GSTIN: <span className="font-mono text-foreground">{customer.gstin}</span>
+                        </p>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="rounded-xl border bg-card p-5">
+                    <h3 className="mb-3 text-sm font-medium">Billing Information</h3>
+                    <div className="grid grid-cols-2 gap-3 text-[13px]">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Created date</p>
+                        <p className="mt-0.5 tabular-nums">{formatDate(invoice.createdAt)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Issued date</p>
+                        <p className="mt-0.5 tabular-nums">
+                          {invoice.issuedAt ? formatDate(invoice.issuedAt) : 'Draft'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Billing cycle</p>
+                        <p className="mt-0.5">{BILLING_TYPE_LABELS[invoice.billingType]}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Tax format</p>
+                        <p className="mt-0.5">{INVOICE_TYPE_LABELS[invoice.invoiceType]}</p>
+                      </div>
+                    </div>
+                  </section>
                 </div>
 
-                <div>
-                  <p className="text-xs text-white/60">
-                    Outstanding
-                  </p>
+                {/* Line Items Table */}
+                <section className="overflow-hidden rounded-xl border bg-card">
+                  <div className="border-b bg-muted/20 px-5 py-3">
+                    <h3 className="text-sm font-medium">Invoice Line Items</h3>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30">
+                        <TableHead className="font-medium">Job</TableHead>
+                        <TableHead className="font-medium">Description</TableHead>
+                        <TableHead className="text-right font-medium">Qty</TableHead>
+                        <TableHead className="text-right font-medium">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {invoice.lines.map((item) => (
+                        <TableRow key={item.jobId}>
+                          <TableCell className="font-mono text-xs font-medium text-primary">
+                            {item.jobNumber}
+                          </TableCell>
+                          <TableCell className="text-[13px]">{item.description}</TableCell>
+                          <TableCell className="text-right text-[13px] tabular-nums">
+                            {item.quantity}
+                          </TableCell>
+                          <TableCell className="text-right text-[13px] font-medium tabular-nums">
+                            {formatCurrency(item.amount)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
 
-                  <p className="mt-1 text-lg font-semibold text-[#f5bc7e]">
-                    {formatCurrency(outstanding)}
-                  </p>
-                </div>
-
-                <p className="col-span-2 text-xs text-white/60">
-                  Payment status:{' '}
-                  {
-                    PAYMENT_STATUS_LABELS[
-                      paymentStatus
-                    ]
-                  }
-                </p>
+                  <div className="grid gap-4 border-t bg-muted/10 p-5 md:grid-cols-2">
+                    <div>
+                      {invoice.notes && (
+                        <>
+                          <p className="text-xs font-medium text-muted-foreground">Notes</p>
+                          <p className="mt-1 text-[13px] text-muted-foreground">{invoice.notes}</p>
+                        </>
+                      )}
+                    </div>
+                    <div className="space-y-1.5 text-[13px] md:ml-auto md:w-64">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Subtotal</span>
+                        <span className="tabular-nums">{formatCurrency(invoice.subtotal)}</span>
+                      </div>
+                      {invoice.invoiceType === 'gst' && (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">GST ({invoice.taxRate}%)</span>
+                          <span className="tabular-nums">{formatCurrency(invoice.taxAmount)}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between border-t pt-2 text-sm font-medium">
+                        <span>Total</span>
+                        <span className="text-[#e96532] tabular-nums">
+                          {formatCurrency(invoice.totalAmount)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
               </div>
             )}
-          </section>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <section className="space-y-2.5 rounded-xl border bg-card p-4 shadow-sm">
-              <h3 className="text-sm font-semibold">
-                Bill to
-              </h3>
+            {activeTab === 'activity' && (
+              <section className="rounded-xl border bg-card p-5">
+                <div className="mb-4 flex items-center gap-2">
+                  <History className="size-4 text-primary" />
+                  <h3 className="text-sm font-medium">Billing Activity</h3>
+                </div>
 
-              <p className="font-semibold">
-                {customer.name}
-              </p>
-
-              <p className="text-sm text-muted-foreground">
-                {customer.contactPerson}
-              </p>
-
-              <p className="text-sm text-muted-foreground">
-                {customer.address}
-              </p>
-
-              <p className="text-xs">
-                Phone: {customer.phone}
-              </p>
-
-              <p className="text-xs">
-                {invoice.invoiceType === 'gst'
-                  ? `GSTIN: ${customer.gstin || 'Not provided'}`
-                  : 'Non-GST billing · GST not charged'}
-              </p>
-            </section>
-
-            <section className="space-y-2.5 rounded-xl border bg-card p-4 shadow-sm">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="size-4 text-primary" />
-
-                <h3 className="text-sm font-semibold">
-                  Billing information
-                </h3>
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                Billing period
-              </p>
-
-              <p className="text-sm font-medium">
-                {formatDate(invoice.periodStart)}
-                {' — '}
-                {formatDate(invoice.periodEnd)}
-              </p>
-
-              <p className="text-xs text-muted-foreground">
-                Created:{' '}
-                {formatDateTime(
-                  invoice.createdAt,
+                {history.length > 0 ? (
+                  <div className="relative space-y-5 pl-6">
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-2 bottom-2 left-[7px] w-px bg-border"
+                    />
+                    {history.map((entry, index) => {
+                      const actor = catalogueService.getUserById(entry.performedBy)
+                      const isLatest = index === 0
+                      return (
+                        <div key={entry.id} className="relative flex items-start justify-between gap-4">
+                          <span
+                            className={`absolute top-1 -left-6 size-3.5 rounded-full border-2 border-card ${
+                              isLatest ? 'bg-[#e96532]' : 'bg-muted-foreground/40'
+                            }`}
+                          />
+                          <div>
+                            <p className={`text-[13px] ${isLatest ? 'font-medium text-foreground' : 'text-foreground'}`}>
+                              {entry.action}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              By {actor?.name ?? entry.performedBy}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                            {formatDateTime(entry.performedAt)}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">No billing activity recorded yet.</p>
                 )}
-              </p>
-
-              <p className="text-xs text-muted-foreground">
-                Issued:{' '}
-                {invoice.issuedAt
-                  ? formatDateTime(
-                      invoice.issuedAt,
-                    )
-                  : 'Not issued'}
-              </p>
-
-              <p className="text-xs">
-                {invoice.lines.length} billed jobs
-              </p>
-            </section>
+              </section>
+            )}
           </div>
 
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <h3 className="border-b bg-muted/20 px-4 py-3 text-sm font-semibold">
-              Invoice line items
-            </h3>
-
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader className="bg-muted/40">
-                  <TableRow>
-                    <TableHead>Job</TableHead>
-                    <TableHead>Qty</TableHead>
-                    <TableHead>Base</TableHead>
-                    <TableHead>Add-ons</TableHead>
-                    <TableHead>Discount</TableHead>
-
-                    <TableHead className="text-right">
-                      Amount
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-
-                <TableBody>
-                  {invoice.lines.map((line) => (
-                    <TableRow key={line.jobId}>
-                      <TableCell>
-                        <p className="font-mono text-xs text-primary">
-                          {line.jobNumber}
-                        </p>
-
-                        <p className="mt-1 text-xs font-medium">
-                          {line.description}
-                        </p>
-
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {line.productName}
-                        </p>
-                      </TableCell>
-
-                      <TableCell className="text-right tabular-nums">
-                        {line.quantity}
-                      </TableCell>
-
-                      <TableCell className="text-right tabular-nums">
-                        {formatCurrency(
-                          line.baseAmount,
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-right tabular-nums">
-                        {formatCurrency(
-                          line.additionalAmount,
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-right tabular-nums">
-                        {formatCurrency(
-                          line.discountAmount,
-                        )}
-                      </TableCell>
-
-                      <TableCell className="text-right font-semibold">
-                        {formatCurrency(
-                          line.amount,
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="ml-auto max-w-sm space-y-2.5 border-t bg-muted/10 p-4 sm:p-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  Subtotal
-                </span>
-
-                <span>
-                  {formatCurrency(
-                    invoice.subtotal,
-                  )}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {invoice.invoiceType === 'gst'
-                    ? `GST (${invoice.taxRate}%)`
-                    : 'Tax'}
-                </span>
-
-                <span>
-                  {formatCurrency(
-                    invoice.invoiceType === 'gst'
-                      ? invoice.taxAmount
-                      : 0,
-                  )}
-                </span>
-              </div>
-
-              <div className="flex justify-between border-t pt-4 font-bold">
-                <span>Invoice total</span>
-
-                <span className="text-primary">
-                  {formatCurrency(
-                    invoice.totalAmount,
-                  )}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          {invoice.notes && (
-            <section className="rounded-xl border bg-card p-4">
-              <h3 className="text-sm font-semibold">
-                Invoice notes
-              </h3>
-
-              <p className="mt-3 whitespace-pre-wrap text-sm text-muted-foreground">
-                {invoice.notes}
-              </p>
-            </section>
-          )}
-
-          <section className="space-y-4 rounded-xl border bg-card p-4">
-            <div className="flex items-center gap-2">
-              <History className="size-4 text-primary" />
-
-              <h3 className="text-sm font-semibold">
-                Billing activity
-              </h3>
-            </div>
-
-            {history.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No recorded billing activity.
-              </p>
-            ) : (
-              history.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="border-l-2 border-primary/30 pl-4"
-                >
-                  <p className="text-sm font-medium capitalize">
-                    {entry.action.replaceAll('_', ' ')}
-                  </p>
-
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {
-                      catalogueService.getUserById(
-                        entry.performedBy,
-                      )?.name ??
-                      entry.performedBy
-                    }
-                    {' · '}
-                    {formatDateTime(
-                      entry.performedAt,
-                    )}
-                  </p>
-                </div>
-              ))
-            )}
-          </section>
-
-          {invoice.status === 'issued' && (
-            <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-4">
-              <LockKeyhole className="mt-0.5 size-4 shrink-0" />
-
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                This invoice has been issued.
-                Its invoice number, job prices and billing
-                amounts are locked.
-              </p>
-            </div>
-          )}
-
-          {confirmation && (
-            <section className="space-y-4 rounded-xl border border-primary/40 bg-card p-5">
-              <h3 className="font-semibold">
-                {confirmation === 'issue'
-                  ? 'Confirm invoice issuance'
-                  : 'Confirm draft deletion'}
-              </h3>
-
-              <p className="text-sm text-muted-foreground">
-                {confirmation === 'issue'
-                  ? 'Issuing this invoice assigns a permanent invoice number and locks its billed job prices.'
-                  : 'Deleting this draft releases its reserved jobs for future billing.'}
-              </p>
-
-              <label className="flex cursor-pointer items-start gap-3">
-                <Checkbox
-                  checked={confirmed}
-                  onCheckedChange={(value) =>
-                    setConfirmed(value === true)
-                  }
-                />
-
-                <span className="text-sm">
-                  I have reviewed the invoice and
-                  confirm this action.
-                </span>
-              </label>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="text-sm text-destructive"
-                >
-                  {error}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2">
+          {/* Sticky Action Footer */}
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-card px-6 py-3">
+            <div>
+              {!isIssued ? (
                 <Button
+                  type="button"
                   variant="outline"
-                  onClick={() => {
-                    setConfirmation(null)
-                    setConfirmed(false)
-                    setError('')
-                  }}
-                >
-                  Cancel
-                </Button>
-
-                <Button
-                  variant={
-                    confirmation === 'delete'
-                      ? 'destructive'
-                      : 'default'
-                  }
-                  disabled={!confirmed}
-                  onClick={handleConfirm}
-                >
-                  {confirmation === 'issue'
-                    ? 'Confirm issuance'
-                    : 'Delete draft'}
-                </Button>
-              </div>
-            </section>
-          )}
-        </div>
-
-        <footer className="shrink-0 border-t bg-card p-4">
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={onClose}
-            >
-              Close
-            </Button>
-
-            {invoice.status === 'draft' && (
-              <>
-                <Button
-                  variant="outline"
-                  onClick={() =>
-                    requestConfirmation('delete')
-                  }
+                  className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                  onClick={() => requestConfirmation('delete')}
                 >
                   <Trash2 className="size-4" />
-                  Delete
+                  Delete Draft
                 </Button>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <LockKeyhole className="size-3.5" />
+                  Issued invoice locked
+                </span>
+              )}
+            </div>
 
-                <Button
-                  variant="outline"
-                  onClick={onEdit}
-                >
-                  <Pencil className="size-4" />
-                  Edit draft
-                </Button>
-
-                <Button
-                  onClick={() =>
-                    requestConfirmation('issue')
-                  }
-                >
-                  <CircleCheck className="size-4" />
-                  Issue invoice
-                </Button>
-              </>
-            )}
-
-            {invoice.status === 'issued' && (
-              <Button onClick={handlePrint}>
-                <Printer className="size-4" />
-                Print / Save PDF
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Close
               </Button>
-            )}
+              {!isIssued ? (
+                <>
+                  <Button type="button" variant="outline" onClick={onEdit}>
+                    <Pencil className="size-4" />
+                    Edit Draft
+                  </Button>
+                  <Button type="button" onClick={() => requestConfirmation('issue')}>
+                    <CircleCheck className="size-4" />
+                    Issue Invoice
+                  </Button>
+                </>
+              ) : (
+                <Button type="button" onClick={() => printInvoice(invoice)}>
+                  <Printer className="size-4" />
+                  Print / Save PDF
+                </Button>
+              )}
+            </div>
+          </footer>
+        </SheetContent>
+      </Sheet>
+
+      {/* Focused Confirmation Dialog */}
+      <Dialog
+        open={confirmation !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmation(null)
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {confirmation === 'delete' ? 'Delete draft invoice?' : 'Issue invoice?'}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmation === 'delete'
+                ? 'This draft invoice will be permanently removed. Linked jobs will become available for billing again.'
+                : 'Issuing this invoice will lock its pricing and record it in the customer ledger.'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {error && (
+            <p className="rounded-md bg-error-background p-2.5 text-xs text-error">{error}</p>
+          )}
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs">
+            <Checkbox
+              checked={confirmed}
+              onCheckedChange={(checked) => setConfirmed(checked === true)}
+            />
+            <span>
+              {confirmation === 'delete'
+                ? 'I confirm I want to delete this draft.'
+                : 'I confirm all invoice details and taxes are accurate.'}
+            </span>
+          </label>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmation(null)}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant={confirmation === 'delete' ? 'destructive' : 'default'}
+              disabled={!confirmed}
+              onClick={handleConfirm}
+            >
+              {confirmation === 'delete' ? 'Delete Draft' : 'Confirm & Issue'}
+            </Button>
           </div>
-        </footer>
-      </SheetContent>
-    </Sheet>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

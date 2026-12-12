@@ -6,7 +6,7 @@ import {
 } from 'react-hook-form'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useCustomersCatalogue } from '@/hooks/useCustomersCatalogue'
 import { useAuthStore } from '@/stores/authStore'
@@ -30,6 +30,8 @@ import { convertToFeet } from '../utils/jobDimensions'
 
 export function useCreateJob() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const preselectedCustomerId = searchParams.get('customerId') ?? ''
 
   const user = useAuthStore((state) => state.user)
 
@@ -46,7 +48,10 @@ export function useCreateJob() {
 
   const form = useForm<CreateJobFormValues>({
     resolver: zodResolver(createJobSchema),
-    defaultValues: getCreateJobDefaults(),
+    defaultValues: {
+      ...getCreateJobDefaults(),
+      ...(preselectedCustomerId ? { customerId: preselectedCustomerId } : {}),
+    },
     mode: 'onChange',
   })
 

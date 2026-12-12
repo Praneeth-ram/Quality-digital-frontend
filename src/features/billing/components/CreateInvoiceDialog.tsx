@@ -1,14 +1,12 @@
-import {
-  useMemo,
-  useState,
-} from 'react'
+import { useMemo, useState } from 'react'
 
 import {
   Receipt,
   CalendarDays,
   CalendarRange,
   Save,
-  Calculator,
+  Check,
+  Search,
   Info,
 } from 'lucide-react'
 
@@ -20,15 +18,12 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
 } from '@/components/ui/dialog'
-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Textarea } from '@/components/ui/textarea'
-
 import {
   Select,
   SelectContent,
@@ -36,24 +31,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 import { useCustomerStore } from '@/stores/customerStore'
 import { useJobStore } from '@/stores/jobStore'
 import { usePricingStore } from '@/stores/pricingStore'
 import { useFinanceStore } from '@/stores/financeStore'
 
-import {
-  formatCurrency,
-  formatDate,
-} from '@/lib/formatters'
-
+import { formatCurrency, formatDate } from '@/lib/formatters'
 import { getBusinessDateKey } from '@/lib/businessDates'
 
 import {
   calculateInvoiceTotals,
   getEligibleBillingJobs,
 } from '../utils/billingCalculator'
-
 import {
   BILLING_CONFIG,
   BILLING_TYPE_LABELS,
@@ -65,11 +63,7 @@ import type {
   DetailedInvoice,
   InvoiceLine,
 } from '../types/billingtypes'
-
-import type {
-  BillingType,
-  InvoiceType,
-} from '@/types/financetypes'
+import type { BillingType, InvoiceType } from '@/types/financetypes'
 
 interface CreateInvoiceDialogProps {
   existing?: DetailedInvoice
@@ -78,18 +72,9 @@ interface CreateInvoiceDialogProps {
 }
 
 const billingOptions = [
-  {
-    value: 'individual' as const,
-    icon: Receipt,
-  },
-  {
-    value: 'daily' as const,
-    icon: CalendarDays,
-  },
-  {
-    value: 'periodic' as const,
-    icon: CalendarRange,
-  },
+  { value: 'individual' as const, icon: Receipt },
+  { value: 'daily' as const, icon: CalendarDays },
+  { value: 'periodic' as const, icon: CalendarRange },
 ]
 
 export default function CreateInvoiceDialog({
@@ -97,953 +82,652 @@ export default function CreateInvoiceDialog({
   onClose,
   onSaved,
 }: CreateInvoiceDialogProps) {
-  const customers = useCustomerStore(
-    (state) => state.customers,
-  )
-
-  const jobs = useJobStore(
-    (state) => state.jobs,
-  )
-
-  const pricing = usePricingStore(
-    (state) => state.jobPricing,
-  )
-
-  const invoices = useFinanceStore(
-    (state) => state.invoices,
-  )
-
-  const createDraft = useFinanceStore(
-    (state) => state.createDraft,
-  )
-
-  const updateDraft = useFinanceStore(
-    (state) => state.updateDraft,
-  )
+  const customers = useCustomerStore((state) => state.customers)
+  const jobs = useJobStore((state) => state.jobs)
+  const pricing = usePricingStore((state) => state.jobPricing)
+  const invoices = useFinanceStore((state) => state.invoices)
+  const payments = useFinanceStore((state) => state.payments)
+  const allocations = useFinanceStore((state) => state.allocations)
+  const createDraft = useFinanceStore((state) => state.createDraft)
+  const updateDraft = useFinanceStore((state) => state.updateDraft)
 
   const today = getBusinessDateKey()
 
-  const [form, setForm] =
-    useState<CreateInvoiceInput>(() => ({
-      customerId: existing?.customerId ?? '',
-
-      jobIds: [...(existing?.jobIds ?? [])],
-
-      invoiceType:
-        existing?.invoiceType ?? 'non_gst',
-
-      billingType:
-        existing?.billingType ?? 'individual',
-
-      periodStart:
-        existing?.periodStart ?? today,
-
-      periodEnd:
-        existing?.periodEnd ?? today,
-
-      taxRate: existing?.taxRate ?? 0,
-
-      notes: existing?.notes ?? '',
-    }))
-
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [form, setForm] = useState<CreateInvoiceInput>(() => ({
+    customerId: existing?.customerId ?? '',
+    jobIds: [...(existing?.jobIds ?? [])],
+    invoiceType: existing?.invoiceType ?? 'non_gst',
+    billingType: existing?.billingType ?? 'individual',
+    periodStart: existing?.periodStart ?? today,
+    periodEnd: existing?.periodEnd ?? today,
+    taxRate: existing?.taxRate ?? BILLING_CONFIG.defaultTaxRate,
+    notes: existing?.notes ?? '',
+  }))
   const [error, setError] = useState('')
 
-  const customer = customers.find(
-    (item) => item.id === form.customerId,
+  const activeCustomers = useMemo(
+    () => customers.filter((c) => c.isActive),
+    [customers],
   )
 
-  const activeCustomers = customers.filter(
-    (item) => item.isActive,
+  const filteredCustomers = useMemo(() => {
+    const q = customerSearch.trim().toLowerCase()
+    if (!q) return activeCustomers
+    return activeCustomers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        (c.gstin?.toLowerCase().includes(q) ?? false),
+    )
+  }, [activeCustomers, customerSearch])
+
+  const selectedCustomer = useMemo(
+    () => customers.find((c) => c.id === form.customerId),
+    [customers, form.customerId],
   )
 
-  const pricingMap = useMemo(
-    () =>
-      new Map(
-        pricing.map(
-          (item) =>
-            [item.jobId, item] as const,
-        ),
-      ),
-    [pricing],
-  )
-
-  const eligibleJobs = useMemo(
-    () =>
-      getEligibleBillingJobs(
-        jobs,
-        pricing,
-        invoices,
-        form.customerId,
-
-        form.billingType === 'individual'
-          ? undefined
-          : form.periodStart,
-
-        form.billingType === 'individual'
-          ? undefined
-          : form.periodEnd,
-
-        existing?.id,
-      ),
-    [
+  const eligibleJobs = useMemo(() => {
+    if (!form.customerId) return []
+    return getEligibleBillingJobs(
       jobs,
       pricing,
       invoices,
       form.customerId,
-      form.billingType,
-      form.periodStart,
-      form.periodEnd,
       existing?.id,
-    ],
+    )
+  }, [jobs, pricing, invoices, form.customerId, form.billingType, form.periodStart, form.periodEnd, existing?.id])
+
+  const pricingMap = useMemo(
+    () => new Map(pricing.map((p) => [p.jobId, p])),
+    [pricing],
   )
 
-  const selectedJobs = eligibleJobs.filter(
-    (job) => form.jobIds.includes(job.id),
-  )
+  const selectedLines = useMemo<InvoiceLine[]>(() => {
+    return form.jobIds
+      .map((jobId) => {
+        const job = jobs.find((j) => j.id === jobId)
+        const jobPrice = pricingMap.get(jobId)
+        if (!job || !jobPrice) return null
+        const additionalAmount = (jobPrice.additionalCharges ?? []).reduce(
+          (s, c) => s + (Number.isFinite(c.amount) ? c.amount : 0),
+          0,
+        )
+        return {
+          jobId: job.id,
+          jobNumber: job.jobNumber,
+          description: job.title,
+          productName: job.productId,
+          quantity: job.quantity,
+          baseAmount: Number.isFinite(jobPrice.baseAmount) ? jobPrice.baseAmount : 0,
+          additionalAmount,
+          discountAmount: Number.isFinite(jobPrice.discountAmount) ? jobPrice.discountAmount : 0,
+          amount: Number.isFinite(jobPrice.finalAmount) ? jobPrice.finalAmount : 0,
+        }
+      })
+      .filter((line): line is InvoiceLine => line !== null)
+  }, [form.jobIds, jobs, pricingMap])
 
-  const preview = useMemo(() => {
+  const totals = useMemo(() => {
     try {
-      const lines: InvoiceLine[] =
-        selectedJobs.map((job) => {
-          const price = pricingMap.get(job.id)!
-
-          return {
-            jobId: job.id,
-            jobNumber: job.jobNumber,
-            description: job.title,
-            productName: '',
-            quantity: job.quantity,
-
-            baseAmount: price.baseAmount,
-            additionalAmount:
-              price.additionalAmount,
-
-            discountAmount:
-              price.discountAmount,
-
-            amount: price.finalAmount,
-          }
-        })
-
-      return {
-        totals: calculateInvoiceTotals(
-          lines,
-          form.taxRate,
-        ),
-        error: '',
-      }
-    } catch (err) {
-      return {
-        totals: null,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Invalid invoice amounts.',
-      }
+      return calculateInvoiceTotals(
+        selectedLines,
+        form.invoiceType === 'gst' ? form.taxRate : 0,
+      )
+    } catch {
+      return { subtotal: 0, taxAmount: 0, totalAmount: 0 }
     }
-  }, [
-    selectedJobs,
-    pricingMap,
-    form.taxRate,
-  ])
+  }, [selectedLines, form.invoiceType, form.taxRate])
 
-  const lastIssuedInvoice = invoices
-    .filter(
-      (invoice) =>
-        invoice.customerId === form.customerId &&
-        invoice.status === 'issued',
-    )
-    .sort(
-      (a, b) =>
-        b.periodEnd.localeCompare(a.periodEnd),
-    )[0]
+  const basePrintingTotal = useMemo(
+    () => selectedLines.reduce((sum, l) => sum + l.baseAmount, 0),
+    [selectedLines],
+  )
+  const additionalTotal = useMemo(
+    () => selectedLines.reduce((sum, l) => sum + l.additionalAmount, 0),
+    [selectedLines],
+  )
+  const discountTotal = useMemo(
+    () => selectedLines.reduce((sum, l) => sum + l.discountAmount, 0),
+    [selectedLines],
+  )
 
-  const payments = useFinanceStore((state) => state.payments)
-  const customerPayments = payments.filter((payment) => payment.customerId === form.customerId)
-  const totalPaid = customerPayments.reduce((total, payment) => total + payment.amount, 0)
-  const lastPayment = [...customerPayments].sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0]
-  const issuedCustomerInvoices = invoices.filter((invoice) => invoice.customerId === form.customerId && invoice.status === 'issued')
-  const totalBilled = issuedCustomerInvoices.reduce((total, invoice) => total + invoice.totalAmount, 0)
-  const outstandingBalance = Math.max(0, totalBilled - totalPaid)
+  // Periodic billing stats for selected customer
+  const periodicStats = useMemo(() => {
+    if (!form.customerId) return null
+    const custInvoices = invoices
+      .filter((inv) => inv.customerId === form.customerId && inv.status === 'issued')
+      .sort((a, b) => new Date(b.issuedAt ?? b.createdAt).getTime() - new Date(a.issuedAt ?? a.createdAt).getTime())
+    const custPayments = payments
+      .filter((p) => p.customerId === form.customerId)
+      .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
 
-  function updateField<
-    K extends keyof CreateInvoiceInput,
-  >(
-    key: K,
-    value: CreateInvoiceInput[K],
-  ) {
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }))
+    const totalBilled = custInvoices.reduce((s, inv) => s + inv.totalAmount, 0)
+    const totalPaid = custPayments.reduce((s, p) => s + p.amount, 0)
+    const allocatedToInvoices = custInvoices.reduce((sum, inv) => {
+      const alloc = allocations
+        .filter((a) => a.invoiceId === inv.id)
+        .reduce((s, a) => s + a.amount, 0)
+      return sum + alloc
+    }, 0)
 
-    setError('')
-  }
+    return {
+      lastBilledDate: custInvoices[0]?.periodEnd ?? custInvoices[0]?.issuedAt ?? null,
+      lastPaymentDate: custPayments[0]?.receivedAt ?? null,
+      totalPaid,
+      outstanding: Math.max(0, totalBilled - allocatedToInvoices),
+    }
+  }, [form.customerId, invoices, payments, allocations])
 
-  function selectCustomer(customerId: string) {
-    const selected = customers.find(
-      (item) => item.id === customerId,
-    )
+  // Dynamic 4-stage stepper
+  const stepperIndex = !form.customerId
+    ? 0
+    : form.jobIds.length === 0
+      ? 2
+      : 3
 
+  const steps = ['Customer', 'Billing Method', 'Select Jobs', 'Review']
+
+  function handleCustomerChange(customerId: string) {
+    const cust = customers.find((c) => c.id === customerId)
     setForm((current) => ({
       ...current,
       customerId,
       jobIds: [],
-
+      invoiceType: cust?.gstin ? 'gst' : 'non_gst',
       billingType:
-        current.billingType === 'periodic' &&
-        !(
-          selected?.type === 'regular' &&
-          selected.periodicBilling
-        )
+        current.billingType === 'periodic' && !cust?.periodicBilling
           ? 'individual'
           : current.billingType,
     }))
-
     setError('')
   }
 
-  function selectBillingType(
-    billingType: BillingType,
-  ) {
+  function handleBillingTypeChange(billingType: BillingType) {
     setForm((current) => ({
       ...current,
       billingType,
       jobIds: [],
-
-      periodEnd:
-        billingType === 'daily'
-          ? current.periodStart
-          : current.periodEnd,
     }))
-
-    setError('')
-  }
-
-  function selectInvoiceType(
-    invoiceType: InvoiceType,
-  ) {
-    setForm((current) => ({
-      ...current,
-      invoiceType,
-
-      taxRate:
-        invoiceType === 'gst'
-          ? BILLING_CONFIG.defaultTaxRate
-          : 0,
-    }))
-
     setError('')
   }
 
   function toggleJob(jobId: string) {
     setForm((current) => {
-      const selected =
-        current.jobIds.includes(jobId)
-
       if (current.billingType === 'individual') {
-        return {
-          ...current,
-          jobIds: selected ? [] : [jobId],
-        }
+        return { ...current, jobIds: [jobId] }
       }
-
-      return {
-        ...current,
-
-        jobIds: selected
-          ? current.jobIds.filter(
-              (id) => id !== jobId,
-            )
-          : [...current.jobIds, jobId],
+      const exists = current.jobIds.includes(jobId)
+      if (exists) {
+        return { ...current, jobIds: current.jobIds.filter((id) => id !== jobId) }
       }
+      if (current.jobIds.length >= BILLING_CONFIG.maxJobsPerInvoice) {
+        toast.warning(`Maximum ${BILLING_CONFIG.maxJobsPerInvoice} jobs per invoice.`)
+        return current
+      }
+      return { ...current, jobIds: [...current.jobIds, jobId] }
     })
-
     setError('')
   }
 
   function selectAllJobs() {
-    if (form.billingType === 'individual') {
-      return
-    }
-
-    updateField(
-      'jobIds',
-
-      selectedJobs.length === eligibleJobs.length
-        ? []
-        : eligibleJobs
-            .slice(
-              0,
-              BILLING_CONFIG.maxJobsPerInvoice,
-            )
-            .map((job) => job.id),
-    )
-  }
-
-  function usePreviousBillingDate() {
-    if (!lastIssuedInvoice) return
-
-    // Keep the previous closing date inclusive so
-    // jobs completed later on that date are not missed.
-    // Already billed jobs are automatically excluded.
-
-    setForm((current) => ({
-      ...current,
-      periodStart: lastIssuedInvoice.periodEnd,
-      periodEnd: today,
-      jobIds: [],
-    }))
-
+    const capped = eligibleJobs.slice(0, BILLING_CONFIG.maxJobsPerInvoice).map((j) => j.id)
+    setForm((current) => ({ ...current, jobIds: capped }))
     setError('')
   }
 
-  function useLastPaymentDate() {
-    if (!lastPayment) return
-    const paymentDate = getBusinessDateKey(new Date(lastPayment.receivedAt))
-    setForm((current) => ({ ...current, periodStart: paymentDate, periodEnd: today, jobIds: [] }))
+  function clearSelection() {
+    setForm((current) => ({ ...current, jobIds: [] }))
     setError('')
   }
 
-  function handleSave() {
+  function handleSubmit() {
+    setError('')
     try {
-      if (!customer) {
-        throw new Error('Select a customer.')
-      }
-
-      if (selectedJobs.length === 0) {
-        throw new Error(
-          'Select at least one eligible job.',
-        )
-      }
-
-      if (
-        selectedJobs.length !== form.jobIds.length
-      ) {
-        throw new Error(
-          'Some selected jobs are no longer eligible.',
-        )
-      }
-
-      let input = { ...form }
-
-      if (form.billingType === 'individual') {
-        const completedAt =
-          selectedJobs[0].completedAt
-
-        if (!completedAt) {
-          throw new Error(
-            'Job completion date is missing.',
-          )
-        }
-
-        const date =
-          getBusinessDateKey(completedAt)
-
-        input = {
-          ...input,
-          periodStart: date,
-          periodEnd: date,
-        }
-      }
-
-      const context = {
-        customer,
-        jobs,
-        pricing,
-      }
-
-      const invoice = existing
-        ? updateDraft(
-            existing.id,
-            input,
-            context,
-          )
-        : createDraft(input, context)
-
-      toast.success(
-        existing
-          ? 'Invoice draft updated.'
-          : 'Invoice draft created.',
-      )
-
-      onSaved(invoice)
+      const saved = existing
+        ? updateDraft(existing.id, form, {
+            customer: selectedCustomer,
+            jobs,
+            pricing,
+          })
+        : createDraft(form, {
+            customer: selectedCustomer,
+            jobs,
+            pricing,
+          })
+      toast.success(existing ? 'Invoice draft updated.' : 'Invoice draft created.')
+      onSaved(saved)
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save invoice.',
-      )
+      setError(err instanceof Error ? err.message : 'Unable to save invoice draft.')
     }
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-    >
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[1050px]">
-        <DialogHeader className="shrink-0 border-b bg-card p-5 pr-12">
-          <DialogTitle className="text-xl">
-            {existing
-              ? 'Edit invoice draft'
-              : 'Create invoice'}
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+      <DialogContent className="flex max-h-[90dvh] w-full flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[1140px]">
+        {/* Fixed Header */}
+        <DialogHeader className="shrink-0 border-b bg-card px-6 py-4">
+          <DialogTitle className="text-xl font-semibold tracking-tight">
+            {existing ? `Edit Draft ${existing.invoiceNumber}` : 'Create Invoice'}
           </DialogTitle>
-
-          <DialogDescription>
-            Select a customer, billing method and
-            completed jobs to prepare an invoice.
+          <DialogDescription className="text-xs">
+            Configure customer billing, select eligible completed jobs and review tax totals.
           </DialogDescription>
-          <div className="grid grid-cols-4 gap-2 pt-3"><div className="rounded-md bg-[#e4f2ec] px-2 py-1.5 text-center text-[10px] font-semibold text-[#267d68]">01 Customer</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">02 Billing</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">03 Jobs</div><div className="rounded-md bg-muted px-2 py-1.5 text-center text-[10px] font-medium text-muted-foreground">04 Review</div></div>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_300px]">
+        {/* Dynamic Horizontal Stepper */}
+        <div className="shrink-0 border-b bg-card/60 px-6 py-3">
+          <div className="grid grid-cols-4 gap-2">
+            {steps.map((label, index) => {
+              const isCompleted = index < stepperIndex
+              const isCurrent = index === stepperIndex
+              return (
+                <div key={label} className="flex items-center gap-2">
+                  <span
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-medium ${
+                      isCompleted
+                        ? 'bg-[#267d68] text-white'
+                        : isCurrent
+                          ? 'bg-[#e96532] text-white'
+                          : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {isCompleted ? <Check className="size-3.5" /> : index + 1}
+                  </span>
+                  <span
+                    className={`truncate text-xs ${
+                      isCurrent ? 'font-medium text-foreground' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {label}
+                  </span>
+                  {index < steps.length - 1 && (
+                    <div
+                      className={`h-px flex-1 ${
+                        isCompleted ? 'bg-[#267d68]/40' : 'bg-border'
+                      }`}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Scrollable 70:30 Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
             <div className="space-y-5">
-              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
-                <h3 className="font-semibold">
-                  01. Select customer
-                </h3>
+              {error && (
+                <div className="rounded-xl border border-error/30 bg-error-background px-4 py-3 text-xs text-error">
+                  {error}
+                </div>
+              )}
 
-                <Select
-                  value={form.customerId}
-                  onValueChange={selectCustomer}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Choose customer" />
-                  </SelectTrigger>
-
-                  <SelectContent>
-                    {activeCustomers.map(
-                      (item) => (
-                        <SelectItem
-                          key={item.id}
-                          value={item.id}
-                        >
-                          {item.name}
+              {/* 1. Customer Selection */}
+              <section className="rounded-xl border bg-card p-5 space-y-4">
+                <h3 className="text-sm font-medium">Customer</h3>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="relative">
+                    <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={customerSearch}
+                      onChange={(e) => setCustomerSearch(e.target.value)}
+                      placeholder="Filter customers by name, phone or GSTIN..."
+                      className="h-9 pl-8 text-xs"
+                    />
+                  </div>
+                  <Select value={form.customerId} onValueChange={handleCustomerChange} disabled={Boolean(existing)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Select customer" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredCustomers.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>
+                          {c.name}
                         </SelectItem>
-                      ),
-                    )}
-                  </SelectContent>
-                </Select>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-                {customer && (
-                  <div className="space-y-2 rounded-lg bg-muted/40 p-4 text-sm">
-                    <p className="font-semibold">
-                      {customer.name}
-                    </p>
-
-                    <p className="text-xs text-muted-foreground">
-                      {customer.address}
-                    </p>
-
-                    <p className="text-xs">
-                      GSTIN: {customer.gstin || 'Not provided'}
-                    </p>
-
-                    <p className="text-xs capitalize">
-                      Customer type:{' '}
-                      {customer.type.replaceAll('_', ' ')}
-                    </p>
-
-                    <p className="text-xs">
-                      Periodic billing:{' '}
-                      {customer.periodicBilling
-                        ? 'Enabled'
-                        : 'Disabled'}
-                    </p>
-
-                    <p className="border-t pt-2 text-xs">
-                      Payments received till date:{' '}
-                      <strong className="text-[#267d68]">
-                        {formatCurrency(totalPaid)}
-                      </strong>
-                    </p>
+                {selectedCustomer && (
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-lg border bg-muted/20 px-4 py-2.5 text-xs">
+                    <span>
+                      <span className="text-muted-foreground">Type: </span>
+                      <span className="font-medium capitalize">{selectedCustomer.type.replace('_', ' ')}</span>
+                    </span>
+                    <span>
+                      <span className="text-muted-foreground">GSTIN: </span>
+                      <span className="font-mono font-medium">{selectedCustomer.gstin || 'Not registered'}</span>
+                    </span>
+                    <span>
+                      <span className="text-muted-foreground">Periodic billing: </span>
+                      <span className="font-medium">
+                        {selectedCustomer.periodicBilling ? 'Eligible' : 'Not enabled'}
+                      </span>
+                    </span>
                   </div>
                 )}
               </section>
 
-              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
-                <h3 className="font-semibold">
-                  02. Billing method
-                </h3>
-
+              {/* 2. Billing Method */}
+              <section className="rounded-xl border bg-card p-5 space-y-4">
+                <h3 className="text-sm font-medium">Billing Method</h3>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {billingOptions.map((option) => {
+                  {billingOptions.map(({ value, icon: Icon }) => {
                     const disabled =
-                      option.value === 'periodic' &&
-                      !(
-                        customer?.type === 'regular' &&
-                        customer.periodicBilling
-                      )
-
+                      value === 'periodic' && Boolean(selectedCustomer && !selectedCustomer.periodicBilling)
+                    const active = form.billingType === value
                     return (
                       <button
-                        key={option.value}
+                        key={value}
                         type="button"
                         disabled={disabled}
-                        aria-pressed={
-                          form.billingType ===
-                          option.value
-                        }
-                        onClick={() =>
-                          selectBillingType(
-                            option.value,
-                          )
-                        }
-                        className={`rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                          form.billingType ===
-                          option.value
-                            ? 'border-primary bg-primary/5'
-                            : 'hover:border-primary/50'
-                        }`}
+                        onClick={() => handleBillingTypeChange(value)}
+                        className={`flex flex-col items-start rounded-lg border p-3.5 text-left transition-colors ${
+                          active
+                            ? 'border-[#e96532] bg-[#fce9df]/30'
+                            : 'bg-card hover:bg-muted/40'
+                        } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
                       >
-                        <option.icon className="size-5 text-primary" />
-
-                        <p className="mt-3 text-xs font-semibold">
-                          {
-                            BILLING_TYPE_LABELS[
-                              option.value
-                            ]
-                          }
-                        </p>
-
-                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                          {
-                            BILLING_TYPE_DESCRIPTIONS[
-                              option.value
-                            ]
-                          }
+                        <Icon className={`size-4 ${active ? 'text-[#e96532]' : 'text-muted-foreground'}`} />
+                        <p className="mt-2 text-xs font-medium">{BILLING_TYPE_LABELS[value]}</p>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {BILLING_TYPE_DESCRIPTIONS[value]}
                         </p>
                       </button>
                     )
                   })}
                 </div>
 
-                {form.billingType !== 'individual' && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="period-start">
-                        {form.billingType === 'daily'
-                          ? 'Billing date'
-                          : 'Period start'}
+                {(form.billingType === 'daily' || form.billingType === 'periodic') && (
+                  <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">
+                        {form.billingType === 'daily' ? 'Billing date' : 'Period start'}
                       </Label>
-
                       <Input
-                        id="period-start"
                         type="date"
-                        max={today}
                         value={form.periodStart}
-                        onChange={(event) => {
-                          const value =
-                            event.target.value
-
-                          setForm((current) => ({
-                            ...current,
-
-                            periodStart: value,
-
-                            periodEnd:
-                              current.billingType ===
-                              'daily'
-                                ? value
-                                : current.periodEnd,
-
-                            jobIds: [],
-                          }))
-
-                          setError('')
-                        }}
+                        onChange={(e) => setForm((c) => ({ ...c, periodStart: e.target.value, jobIds: [] }))}
+                        className="h-9 text-xs"
                       />
                     </div>
-
                     {form.billingType === 'periodic' && (
-                      <div className="space-y-2">
-                        <Label htmlFor="period-end">
-                          Period end
-                        </Label>
-
+                      <div className="space-y-1.5">
+                        <Label className="text-xs text-muted-foreground">Period end</Label>
                         <Input
-                          id="period-end"
                           type="date"
-                          min={form.periodStart}
-                          max={today}
                           value={form.periodEnd}
-                          onChange={(event) => {
-                            setForm((current) => ({
-                              ...current,
-                              periodEnd:
-                                event.target.value,
+                          onChange={(e) => setForm((c) => ({ ...c, periodEnd: e.target.value, jobIds: [] }))}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {form.billingType === 'periodic' && periodicStats && (
+                  <div className="rounded-lg border bg-muted/20 p-3.5 space-y-2.5">
+                    <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                      <div>
+                        <p className="text-muted-foreground">Last billed</p>
+                        <p className="mt-0.5 font-medium tabular-nums">
+                          {periodicStats.lastBilledDate ? formatDate(periodicStats.lastBilledDate) : '—'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Last payment</p>
+                        <p className="mt-0.5 font-medium tabular-nums">
+                          {periodicStats.lastPaymentDate ? formatDate(periodicStats.lastPaymentDate) : '—'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Paid till date</p>
+                        <p className="mt-0.5 font-medium text-[#267d68] tabular-nums">
+                          {formatCurrency(periodicStats.totalPaid)}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Outstanding</p>
+                        <p className="mt-0.5 font-medium text-[#e96532] tabular-nums">
+                          {formatCurrency(periodicStats.outstanding)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {periodicStats.lastBilledDate && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            setForm((c) => ({
+                              ...c,
+                              periodStart: periodicStats.lastBilledDate!.slice(0, 10),
                               jobIds: [],
                             }))
-
-                            setError('')
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {form.billingType === 'periodic' &&
-                  lastIssuedInvoice && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
-                      <div>
-                        <p className="text-xs font-medium">
-                          Last billed through
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatDate(
-                            lastIssuedInvoice.periodEnd,
-                          )}
-                        </p>
-                      </div>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={
-                          usePreviousBillingDate
-                        }
-                      >
-                        Use previous closing date
-                      </Button>
-                    </div>
-                  )}
-
-                {form.billingType === 'periodic' && customer && (
-                  <div className="space-y-3 rounded-lg border border-[#cfe2d8] bg-[#e4f2ec]/45 p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div><p className="text-xs font-semibold text-[#267d68]">Periodic billing position</p><p className="mt-1 text-[11px] text-muted-foreground">Use the latest payment as the next billing boundary.</p></div>
-                      {lastPayment && <Button type="button" variant="outline" size="sm" onClick={useLastPaymentDate}>Use last payment date</Button>}
-                    </div>
-                    <div className="grid grid-cols-2 gap-3 border-t border-[#cfe2d8] pt-3 sm:grid-cols-4">
-                      <div><p className="text-[10px] text-muted-foreground">Last payment</p><p className="mt-1 text-xs font-medium">{lastPayment ? formatDate(lastPayment.receivedAt) : 'Not recorded'}</p></div>
-                      <div><p className="text-[10px] text-muted-foreground">Paid till date</p><p className="mt-1 text-xs font-medium">{lastPayment ? formatDate(lastPayment.receivedAt) : 'Not recorded'}</p></div>
-                      <div><p className="text-[10px] text-muted-foreground">Outstanding</p><p className="mt-1 text-xs font-semibold text-[#b74a20]">{formatCurrency(outstandingBalance)}</p></div>
-                      <div><p className="text-[10px] text-muted-foreground">Next period</p><p className="mt-1 text-xs font-medium">{formatDate(form.periodStart)} – {formatDate(form.periodEnd)}</p></div>
+                          }
+                        >
+                          Start from last billed date
+                        </Button>
+                      )}
+                      {periodicStats.lastPaymentDate && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            setForm((c) => ({
+                              ...c,
+                              periodStart: periodicStats.lastPaymentDate!.slice(0, 10),
+                              jobIds: [],
+                            }))
+                          }
+                        >
+                          Start from last payment date
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
               </section>
 
-              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="font-semibold">
-                    03. Select jobs
-                  </h3>
-
-                  {form.billingType !== 'individual' &&
-                    eligibleJobs.length > 0 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={selectAllJobs}
-                      >
-                        {selectedJobs.length ===
-                        eligibleJobs.length
-                          ? 'Clear selection'
-                          : 'Select all'}
+              {/* 3. Job Selection Table */}
+              <section className="overflow-hidden rounded-xl border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/20 px-5 py-3">
+                  <div>
+                    <h3 className="text-sm font-medium">Select Jobs</h3>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {form.jobIds.length} selected · {eligibleJobs.length} eligible
+                    </p>
+                  </div>
+                  {form.billingType !== 'individual' && eligibleJobs.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={selectAllJobs}>
+                        Select All
                       </Button>
-                    )}
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                  Only completed or delivered jobs with
-                  saved pricing and no existing active
-                  invoice are available.
-                </p>
-
-                <div className="max-h-80 space-y-2 overflow-y-auto">
-                  {eligibleJobs.length === 0 ? (
-                    <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                      {customer
-                        ? 'No eligible jobs in this billing period.'
-                        : 'Select a customer first.'}
-                    </div>
-                  ) : (
-                    eligibleJobs.map((job) => (
-                      <label
-                        key={job.id}
-                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${
-                          form.jobIds.includes(job.id)
-                            ? 'border-primary bg-primary/5'
-                            : ''
-                        }`}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        disabled={form.jobIds.length === 0}
+                        onClick={clearSelection}
                       >
-                        <Checkbox
-                          checked={
-                            form.jobIds.includes(job.id)
-                          }
-                          onCheckedChange={() =>
-                            toggleJob(job.id)
-                          }
-                          className="mt-1"
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <p className="font-mono text-xs font-semibold text-primary">
-                            {job.jobNumber}
-                          </p>
-
-                          <p className="mt-1 text-sm font-medium">
-                            {job.title}
-                          </p>
-
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Completed{' '}
-                            {formatDate(
-                              job.completedAt!,
-                            )}
-                          </p>
-                        </div>
-
-                        <p className="text-sm font-semibold tabular-nums">
-                          {formatCurrency(
-                            pricingMap.get(job.id)
-                              ?.finalAmount ?? 0,
-                          )}
-                        </p>
-                      </label>
-                    ))
+                        Clear Selection
+                      </Button>
+                    </div>
                   )}
                 </div>
+
+                {eligibleJobs.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30">
+                        <TableHead className="w-10" />
+                        <TableHead className="font-medium">Job No.</TableHead>
+                        <TableHead className="font-medium">Description</TableHead>
+                        <TableHead className="font-medium">Completed</TableHead>
+                        <TableHead className="text-right font-medium">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {eligibleJobs.map((job) => {
+                        const checked = form.jobIds.includes(job.id)
+                        const jobPrice = pricingMap.get(job.id)
+                        return (
+                          <TableRow
+                            key={job.id}
+                            className="cursor-pointer hover:bg-muted/30"
+                            onClick={() => toggleJob(job.id)}
+                          >
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              {form.billingType === 'individual' ? (
+                                <input
+                                  type="radio"
+                                  name="selected-job"
+                                  checked={checked}
+                                  onChange={() => toggleJob(job.id)}
+                                  className="size-4 accent-[#e96532]"
+                                />
+                              ) : (
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={() => toggleJob(job.id)}
+                                />
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs font-medium text-primary">
+                              {job.jobNumber}
+                            </TableCell>
+                            <TableCell className="text-[13px]">{job.title}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground tabular-nums">
+                              {formatDate(job.completedAt ?? job.updatedAt)}
+                            </TableCell>
+                            <TableCell className="text-right text-[13px] font-medium tabular-nums">
+                              {jobPrice ? formatCurrency(jobPrice.finalAmount) : '—'}
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="p-6 text-center text-xs text-muted-foreground">
+                    {form.customerId
+                      ? 'No eligible completed & priced jobs found for this selection.'
+                      : 'Select a customer to view eligible jobs.'}
+                  </p>
+                )}
               </section>
 
-              <section className="space-y-4 rounded-xl border bg-card p-4 shadow-sm">
-                <h3 className="font-semibold">
-                  04. Invoice and tax details
-                </h3>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Invoice type</Label>
-
+              {/* 4. Tax & Notes */}
+              <section className="rounded-xl border bg-card p-5 space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs text-muted-foreground">Invoice type</Label>
                     <Select
                       value={form.invoiceType}
-                      onValueChange={(value) =>
-                        selectInvoiceType(
-                          value as InvoiceType,
-                        )
-                      }
+                      onValueChange={(v) => setForm((c) => ({ ...c, invoiceType: v as InvoiceType }))}
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger className="h-9 text-xs">
                         <SelectValue />
                       </SelectTrigger>
-
                       <SelectContent>
-                        <SelectItem value="non_gst">
-                          Non-GST invoice
-                        </SelectItem>
-
-                        <SelectItem value="gst">
-                          GST invoice
-                        </SelectItem>
+                        <SelectItem value="gst">GST Invoice</SelectItem>
+                        <SelectItem value="non_gst">Non-GST Invoice</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   {form.invoiceType === 'gst' && (
-                    <div className="space-y-2">
-                      <Label>GST rate</Label>
-
-                      <Select
-                        value={String(form.taxRate)}
-                        onValueChange={(value) =>
-                          updateField(
-                            'taxRate',
-                            Number(value),
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-
-                        <SelectContent>
-                          {BILLING_CONFIG.availableTaxRates.map(
-                            (rate) => (
-                              <SelectItem
-                                key={rate}
-                                value={String(rate)}
-                              >
-                                {rate}%
-                              </SelectItem>
-                            ),
-                          )}
-                        </SelectContent>
-                      </Select>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">GST rate (%)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={28}
+                        value={form.taxRate}
+                        onChange={(e) => setForm((c) => ({ ...c, taxRate: Number(e.target.value) }))}
+                        className="h-9 text-xs tabular-nums"
+                      />
                     </div>
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="invoice-notes">
-                    Invoice notes
-                  </Label>
+                {form.invoiceType === 'gst' && (
+                  <div className="flex items-center gap-2 rounded-lg border bg-muted/20 px-3 py-2 text-[11px] text-muted-foreground">
+                    <Info className="size-3.5 shrink-0" />
+                    <span>GST demonstration mode — statutory HSN/SAC fields pending client confirmation.</span>
+                  </div>
+                )}
 
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Notes (optional)</Label>
                   <Textarea
-                    id="invoice-notes"
-                    rows={3}
-                    maxLength={
-                      BILLING_CONFIG.maxNotesLength
-                    }
+                    rows={2}
                     value={form.notes ?? ''}
-                    placeholder="Optional billing notes..."
-                    onChange={(event) =>
-                      updateField(
-                        'notes',
-                        event.target.value,
-                      )
-                    }
+                    onChange={(e) => setForm((c) => ({ ...c, notes: e.target.value }))}
+                    placeholder="Payment terms or delivery notes..."
+                    className="text-xs"
                   />
                 </div>
               </section>
             </div>
 
-            <aside className="space-y-4 lg:sticky lg:top-0">
-              <section className="overflow-hidden rounded-xl border">
-                <div className="bg-[#18211f] p-5 text-white">
-                  <div className="flex items-center gap-2">
-                    <Calculator className="size-4 text-[#f5a482]" />
+            {/* Sticky Neutral Summary Panel */}
+            <aside className="rounded-xl border bg-card p-5 lg:sticky lg:top-0">
+              <h3 className="text-sm font-medium">Invoice Summary</h3>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {selectedLines.length} {selectedLines.length === 1 ? 'job' : 'jobs'} selected
+              </p>
 
-                    <h3 className="text-sm font-semibold">
-                      Invoice summary
-                    </h3>
-                  </div>
-
-                  <p className="mt-5 text-xs text-white/60">
-                    Invoice total
-                  </p>
-
-                  <p className="mt-2 text-3xl font-bold tabular-nums">
-                    {formatCurrency(
-                      preview.totals?.totalAmount ?? 0,
-                    )}
-                  </p>
-
-                  <p className="mt-2 text-xs text-white/50">
-                    {selectedJobs.length} selected jobs
-                  </p>
+              <div className="mt-4 space-y-2.5 border-t pt-4 text-[13px]">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Base printing</span>
+                  <span className="tabular-nums">{formatCurrency(basePrintingTotal)}</span>
                 </div>
-
-                <div className="space-y-4 bg-card p-5">
-                  {[
-                    [
-                      'Base printing',
-                      preview.totals?.baseAmount ?? 0,
-                    ],
-                    [
-                      'Additional charges',
-                      preview.totals?.additionalAmount ?? 0,
-                    ],
-                    [
-                      'Discount',
-                      -(preview.totals?.discountAmount ?? 0),
-                    ],
-                    [
-                      'Subtotal',
-                      preview.totals?.subtotal ?? 0,
-                    ],
-                    [
-                      `GST (${form.taxRate}%)`,
-                      preview.totals?.taxAmount ?? 0,
-                    ],
-                  ].map(([label, amount]) => (
-                    <div
-                      key={label}
-                      className="flex justify-between gap-3 text-xs"
-                    >
-                      <span className="text-muted-foreground">
-                        {label}
-                      </span>
-
-                      <span className="font-medium">
-                        {formatCurrency(
-                          Number(amount),
-                        )}
-                      </span>
-                    </div>
-                  ))}
-
-                  <div className="flex justify-between border-t pt-4 text-sm font-bold">
-                    <span>Total</span>
-
-                    <span>
-                      {formatCurrency(
-                        preview.totals?.totalAmount ?? 0,
-                      )}
-                    </span>
-                  </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Additional charges</span>
+                  <span className="tabular-nums">{formatCurrency(additionalTotal)}</span>
                 </div>
-              </section>
-
-              <div className="flex items-start gap-2 rounded-lg border bg-muted/30 p-3">
-                <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  Saving a draft reserves its selected jobs.
-                  An invoice number is assigned only when
-                  the invoice is issued.
-                </p>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Discount</span>
+                  <span className="tabular-nums">-{formatCurrency(discountTotal)}</span>
+                </div>
+                <div className="flex justify-between border-t pt-2.5">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="font-medium tabular-nums">{formatCurrency(totals.subtotal)}</span>
+                </div>
+                {form.invoiceType === 'gst' && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">GST ({form.taxRate}%)</span>
+                    <span className="tabular-nums">{formatCurrency(totals.taxAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t pt-3 text-base font-medium">
+                  <span>Final Amount</span>
+                  <span className="text-[#e96532] tabular-nums">{formatCurrency(totals.totalAmount)}</span>
+                </div>
               </div>
-
-              {preview.error && (
-                <p className="text-xs text-destructive">
-                  {preview.error}
-                </p>
-              )}
-
-              {form.invoiceType === 'gst' && (
-                <p className="text-xs leading-relaxed text-[#b45309]">
-                  GST rates and invoice format are
-                  demonstration values pending client
-                  confirmation.
-                </p>
-              )}
             </aside>
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 border-t p-4">
-          <div className="w-full space-y-3">
-            {error && (
-              <p
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {error}
-              </p>
-            )}
-
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={onClose}
-              >
-                Cancel
-              </Button>
-
-              <Button
-                disabled={
-                  !customer ||
-                  selectedJobs.length === 0 ||
-                  !preview.totals
-                }
-                onClick={handleSave}
-              >
-                <Save className="size-4" />
-
-                {existing
-                  ? 'Update draft'
-                  : 'Save invoice draft'}
-              </Button>
-            </div>
-          </div>
-        </DialogFooter>
+        {/* Sticky Footer */}
+        <footer className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-6 py-3">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="button" onClick={handleSubmit} disabled={!form.customerId || form.jobIds.length === 0}>
+            <Save className="size-4" />
+            {existing ? 'Update Draft' : 'Save Invoice Draft'}
+          </Button>
+        </footer>
       </DialogContent>
     </Dialog>
   )

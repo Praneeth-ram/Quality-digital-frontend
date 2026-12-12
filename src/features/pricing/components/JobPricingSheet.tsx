@@ -1,7 +1,4 @@
-import {
-  useMemo,
-  useState,
-} from 'react'
+import { useMemo, useState } from 'react'
 
 import {
   Plus,
@@ -26,7 +23,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { useFinanceStore } from '@/stores/financeStore'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import {
   Select,
   SelectContent,
@@ -35,8 +39,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+import { useFinanceStore } from '@/stores/financeStore'
 import { usePricingStore } from '@/stores/pricingStore'
-
 import { catalogueService } from '@/services/mock/catalogueservice'
 import { formatCurrency } from '@/lib/formatters'
 
@@ -45,9 +49,7 @@ import {
   getBillableQuantity,
   sumMoney,
 } from '../utils/pricingCalculator'
-
 import { getPricingDefaults } from '../utils/pricingDefaults'
-
 import {
   MAX_ADDITIONAL_CHARGES,
   MAX_RATE,
@@ -55,11 +57,7 @@ import {
 } from '../config/pricing'
 
 import type { Job } from '@/types/jobtypes'
-
-import type {
-  JobPricingInput,
-  PricingUnit,
-} from '../types/pricingtypes'
+import type { JobPricingInput, PricingUnit } from '../types/pricingtypes'
 
 import PricingSummary from './PricingSummary'
 
@@ -72,52 +70,27 @@ export default function JobPricingSheet({
   job,
   onClose,
 }: JobPricingSheetProps) {
-  const productRates = usePricingStore(
-    (state) => state.productRates,
+  const productRates = usePricingStore((state) => state.productRates)
+  const finishingRates = usePricingStore((state) => state.finishingRates)
+  const existing = usePricingStore((state) =>
+    state.jobPricing.find((item) => item.jobId === job.id),
   )
+  const saveJobPricing = usePricingStore((state) => state.saveJobPricing)
 
-  const finishingRates = usePricingStore(
-    (state) => state.finishingRates,
-  )
+  const product = catalogueService.getProductById(job.productId)
+  const customer = catalogueService.getCustomerById(job.customerId)
 
-  const existing = usePricingStore(
-    (state) =>
-      state.jobPricing.find(
-        (item) => item.jobId === job.id,
-      ),
-  )
-
-  const saveJobPricing = usePricingStore(
-    (state) => state.saveJobPricing,
-  )
-
-  const product = catalogueService.getProductById(
-    job.productId,
-  )
-
-  const customer = catalogueService.getCustomerById(
-    job.customerId,
-  )
-
-  const locked = useFinanceStore(
-  (state) =>
+  const locked = useFinanceStore((state) =>
     state.invoices.some(
       (invoice) =>
         invoice.status === 'issued' &&
         invoice.jobIds.includes(job.id),
     ),
-)
-
-  const [form, setForm] = useState<JobPricingInput>(
-    () =>
-      getPricingDefaults(
-        job,
-        productRates,
-        finishingRates,
-        existing,
-      ),
   )
 
+  const [form, setForm] = useState<JobPricingInput>(() =>
+    getPricingDefaults(job, productRates, finishingRates, existing),
+  )
   const [error, setError] = useState('')
 
   const preview = useMemo(() => {
@@ -129,10 +102,7 @@ export default function JobPricingSheet({
     } catch (err) {
       return {
         result: null,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Invalid pricing details.',
+        error: err instanceof Error ? err.message : 'Invalid pricing details.',
       }
     }
   }, [job, form])
@@ -141,11 +111,7 @@ export default function JobPricingSheet({
     key: K,
     value: JobPricingInput[K],
   ) {
-    setForm((current) => ({
-      ...current,
-      [key]: value,
-    }))
-
+    setForm((current) => ({ ...current, [key]: value }))
     setError('')
   }
 
@@ -156,106 +122,64 @@ export default function JobPricingSheet({
   ) {
     setForm((current) => ({
       ...current,
-
-      finishingRates: current.finishingRates.map(
-        (item) => {
-          if (item.finishingOptionId !== id) {
-            return item
-          }
-
-          return field === 'rate'
-            ? { ...item, rate: Number(value) }
-            : { ...item, unit: value as PricingUnit }
-        },
-      ),
+      finishingRates: current.finishingRates.map((item) => {
+        if (item.finishingOptionId !== id) return item
+        return field === 'rate'
+          ? { ...item, rate: Number(value) }
+          : { ...item, unit: value as PricingUnit }
+      }),
     }))
-
     setError('')
   }
 
   function addCharge() {
-    if (
-      form.additionalCharges.length >=
-      MAX_ADDITIONAL_CHARGES
-    ) {
-      return
-    }
-
+    if (form.additionalCharges.length >= MAX_ADDITIONAL_CHARGES) return
     updateField('additionalCharges', [
       ...form.additionalCharges,
-      {
-        id: crypto.randomUUID(),
-        description: '',
-        amount: 0,
-      },
+      { id: crypto.randomUUID(), description: '', amount: 0 },
     ])
   }
 
   function applyDefaultRates() {
-    const defaults = getPricingDefaults(
-      job,
-      productRates,
-      finishingRates,
-    )
-
+    const defaults = getPricingDefaults(job, productRates, finishingRates)
     setForm((current) => ({
       ...current,
       baseRate: defaults.baseRate,
       finishingRates: defaults.finishingRates,
     }))
-
     setError('')
   }
 
   function handleSave() {
     if (locked) return
-
     try {
       saveJobPricing(form)
-
       toast.success('Job pricing saved successfully.')
-
       onClose()
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to save pricing.',
-      )
+      setError(err instanceof Error ? err.message : 'Unable to save pricing.')
     }
   }
 
   const result = preview.result
-
   const summary =
     locked && existing
       ? {
           baseAmount: existing.baseAmount,
-          finishingAmount: sumMoney(
-            existing.finishingLines.map(
-              (line) => line.amount,
-            ),
-          ),
-          extraAmount: sumMoney(
-            existing.additionalCharges.map(
-              (charge) => charge.amount,
-            ),
-          ),
+          finishingAmount: sumMoney(existing.finishingLines.map((line) => line.amount)),
+          extraAmount: sumMoney(existing.additionalCharges.map((charge) => charge.amount)),
           discountAmount: existing.discountAmount,
           finalAmount: existing.finalAmount,
         }
       : result
 
   let billableQuantity = 'Unavailable'
-
   try {
     if (product) {
       billableQuantity = getBillableQuantity(
         job,
         product.measurementUnit,
-      ).toLocaleString('en-IN', {
-        maximumFractionDigits: 4,
-      })
+      ).toLocaleString('en-IN', { maximumFractionDigits: 4 })
     }
   } catch {
     billableQuantity = 'Invalid dimensions'
@@ -271,460 +195,387 @@ export default function JobPricingSheet({
       <SheetContent
         side="right"
         variant="modal"
-        className="flex flex-col gap-0 overflow-hidden bg-background p-0"
+        className="flex w-full flex-col gap-0 overflow-hidden bg-background p-0 sm:max-w-[1060px]"
       >
-        <SheetHeader className="border-b bg-card px-6 py-5 pr-12">
+        {/* Fixed Header */}
+        <SheetHeader className="shrink-0 border-b bg-card px-6 py-4 pr-12">
           <div className="flex items-center gap-2">
             <Tags className="size-4 text-primary" />
-
-            <span className="font-mono text-xs text-muted-foreground">
-              {job.jobNumber}
-            </span>
+            <span className="font-mono text-xs text-muted-foreground">{job.jobNumber}</span>
           </div>
-
-          <SheetTitle className="text-xl font-bold">
-            {locked
-              ? 'Job pricing details'
-              : existing
-                ? 'Edit job pricing'
-                : 'Set job pricing'}
+          <SheetTitle className="text-xl font-semibold tracking-tight">
+            {locked ? 'Job pricing details' : existing ? 'Edit job pricing' : 'Set job pricing'}
           </SheetTitle>
-
-          <SheetDescription>
-            {job.title} · {customer?.name}
+          <SheetDescription className="text-xs">
+            {job.title} · {customer?.name ?? 'Unknown customer'}
           </SheetDescription>
         </SheetHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="grid items-start gap-5 lg:grid-cols-[1fr_280px]">
-            <div className="space-y-5">
-              {locked && (
-                <div className="flex items-center gap-2 rounded-lg border bg-muted p-4 text-sm">
-                  <LockKeyhole className="size-4 shrink-0" />
-                  Pricing locked by issued invoice.
-                </div>
-              )}
-
-              <fieldset
-                disabled={locked}
-                className="space-y-5"
-              >
-                <section className="space-y-4 rounded-xl border bg-card p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold">
-                      Base product pricing
-                    </h3>
-
-                    {!locked && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={applyDefaultRates}
-                      >
-                        <RotateCcw className="size-3.5" />
-                        Use current rates
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="rounded-lg bg-muted/50 p-4">
-                    <p className="text-sm font-semibold">
-                      {product?.name}
-                    </p>
-
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {job.quantity} pieces
-                      {job.dimensions &&
-                        ` · ${job.dimensions.width} × ${job.dimensions.height} ${job.dimensions.unit}`}
-                    </p>
-
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      Billable quantity
-                    </p>
-
-                    <p className="mt-1 font-semibold">
-                      {billableQuantity}{' '}
-                      {product?.measurementUnit === 'sqft'
-                        ? 'sq ft'
-                        : 'pieces'}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="base-rate">
-                      Rate (₹ / {product?.measurementUnit})
-                    </Label>
-
-                    <Input
-                      id="base-rate"
-                      type="number"
-                      min={0}
-                      max={MAX_RATE}
-                      step="0.01"
-                      value={form.baseRate || ''}
-                      className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      onChange={(event) =>
-                        updateField(
-                          'baseRate',
-                          Number(event.target.value),
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div className="flex justify-between border-t pt-3 text-sm">
-                    <span>Base amount</span>
-
-                    <span className="font-semibold">
-                      {formatCurrency(
-                        locked
-                          ? existing?.baseAmount ?? 0
-                          : result?.baseAmount ?? 0,
-                      )}
-                    </span>
-                  </div>
-                </section>
-
-                <section className="space-y-4 rounded-xl border bg-card p-5">
-                  <h3 className="font-semibold">
-                    Finishing charges
-                  </h3>
-
-                  {job.finishingOptions.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      No finishing options selected.
-                    </p>
-                  )}
-
-                  {job.finishingOptions.map((option) => {
-                    const rate = form.finishingRates.find(
-                      (item) =>
-                        item.finishingOptionId === option.id,
-                    )
-
-                    const line = (
-                      locked
-                        ? existing?.finishingLines
-                        : result?.finishingLines
-                    )?.find(
-                      (item) => item.id === option.id,
-                    )
-
-                    return (
-                      <div
-                        key={option.id}
-                        className="space-y-3 rounded-lg border p-3"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <p className="text-sm font-medium">
-                            {option.name}
-                          </p>
-
-                          <p className="text-sm font-semibold">
-                            {formatCurrency(line?.amount ?? 0)}
-                          </p>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-3">
-                          <div className="space-y-1.5">
-                            <Label htmlFor={`rate-${option.id}`}>
-                              Rate (₹)
-                            </Label>
-
-                            <Input
-                              id={`rate-${option.id}`}
-                              type="number"
-                              min={0}
-                              max={MAX_RATE}
-                              step="0.01"
-                              value={rate?.rate || ''}
-                              className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                              onChange={(event) =>
-                                updateFinishing(
-                                  option.id,
-                                  'rate',
-                                  Number(event.target.value),
-                                )
-                              }
-                            />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <Label>Pricing basis</Label>
-
-                            <Select
-                              disabled={locked}
-                              value={rate?.unit ?? 'flat'}
-                              onValueChange={(value) =>
-                                updateFinishing(
-                                  option.id,
-                                  'unit',
-                                  value as PricingUnit,
-                                )
-                              }
-                            >
-                              <SelectTrigger
-                                aria-label={`${option.name} pricing basis`}
-                              >
-                                <SelectValue />
-                              </SelectTrigger>
-
-                              <SelectContent>
-                                {Object.entries(
-                                  PRICING_UNIT_LABELS,
-                                ).map(([value, label]) => (
-                                  <SelectItem
-                                    key={value}
-                                    value={value}
-                                  >
-                                    {label}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        </div>
-
-                        {line && (
-                          <p className="text-xs text-muted-foreground">
-                            {line.quantity.toLocaleString(
-                              'en-IN',
-                              { maximumFractionDigits: 4 },
-                            )}{' '}
-                            × {formatCurrency(line.rate)}
-                          </p>
-                        )}
-                      </div>
-                    )
-                  })}
-                </section>
-
-                <section className="space-y-4 rounded-xl border bg-card p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold">
-                      Additional charges
-                    </h3>
-
-                    {!locked && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={addCharge}
-                        disabled={
-                          form.additionalCharges.length >=
-                          MAX_ADDITIONAL_CHARGES
-                        }
-                      >
-                        <Plus className="size-4" />
-                        Add
-                      </Button>
-                    )}
-                  </div>
-
-                  {form.additionalCharges.length === 0 && (
-                    <p className="text-sm text-muted-foreground">
-                      No additional charges.
-                    </p>
-                  )}
-
-                  {form.additionalCharges.map((charge) => (
-                    <div
-                      key={charge.id}
-                      className="grid grid-cols-[1fr_100px_auto] items-end gap-2"
-                    >
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`description-${charge.id}`}>
-                          Description
-                        </Label>
-
-                        <Input
-                          id={`description-${charge.id}`}
-                          maxLength={150}
-                          placeholder="Charge description"
-                          value={charge.description}
-                          onChange={(event) =>
-                            updateField(
-                              'additionalCharges',
-                              form.additionalCharges.map(
-                                (item) =>
-                                  item.id === charge.id
-                                    ? {
-                                        ...item,
-                                        description:
-                                          event.target.value,
-                                      }
-                                    : item,
-                              ),
-                            )
-                          }
-                        />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor={`amount-${charge.id}`}>
-                          Amount (₹)
-                        </Label>
-
-                        <Input
-                          id={`amount-${charge.id}`}
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={charge.amount || ''}
-                          className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                          onChange={(event) =>
-                            updateField(
-                              'additionalCharges',
-                              form.additionalCharges.map(
-                                (item) =>
-                                  item.id === charge.id
-                                    ? {
-                                        ...item,
-                                        amount: Number(
-                                          event.target.value,
-                                        ),
-                                      }
-                                    : item,
-                              ),
-                            )
-                          }
-                        />
-                      </div>
-
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Remove charge"
-                        onClick={() =>
-                          updateField(
-                            'additionalCharges',
-                            form.additionalCharges.filter(
-                              (item) => item.id !== charge.id,
-                            ),
-                          )
-                        }
-                      >
-                        <Trash2 className="size-4 text-destructive" />
-                      </Button>
-                    </div>
-                  ))}
-                </section>
-
-                <section className="space-y-4 rounded-xl border bg-card p-5">
-                  <h3 className="font-semibold">
-                    Discount and notes
-                  </h3>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="discount">
-                      Discount amount (₹)
-                    </Label>
-
-                    <Input
-                      id="discount"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      value={form.discountAmount || ''}
-                      className="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      onChange={(event) =>
-                        updateField(
-                          'discountAmount',
-                          Number(event.target.value),
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="pricing-notes">
-                      Private pricing notes
-                    </Label>
-
-                    <Textarea
-                      id="pricing-notes"
-                      rows={4}
-                      maxLength={1000}
-                      placeholder="Pricing adjustments or agreed customer rates..."
-                      value={form.notes ?? ''}
-                      onChange={(event) =>
-                        updateField(
-                          'notes',
-                          event.target.value,
-                        )
-                      }
-                    />
-
-                    <p className="text-xs text-muted-foreground">
-                      Visible to Super Admin only.
-                    </p>
-                  </div>
-                </section>
-              </fieldset>
-            </div>
-
-            <div className="space-y-4 lg:sticky lg:top-0">
-              {summary ? (
-                <PricingSummary
-                  baseAmount={summary.baseAmount}
-                  finishingAmount={summary.finishingAmount}
-                  extraAmount={summary.extraAmount}
-                  discountAmount={summary.discountAmount}
-                  finalAmount={summary.finalAmount}
-                  locked={locked}
-                />
-              ) : (
-                <div className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">
-                  Enter valid pricing details to calculate
-                  the final amount.
-                </div>
-              )}
-
-              {!locked && preview.error && (
-                <div
-                  role="alert"
-                  className="rounded-lg bg-[#feecec] p-3 text-xs text-[#b91c1c]"
-                >
-                  {preview.error}
-                </div>
-              )}
-
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Saving pricing does not generate an invoice
-                or record a payment.
-              </p>
-            </div>
+        {/* Horizontal Product Summary Strip */}
+        <div className="shrink-0 border-b bg-muted/30 px-6 py-2.5">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-xs">
+            <span>
+              <span className="text-muted-foreground">Product: </span>
+              <span className="font-medium text-foreground">{product?.name ?? 'Custom print'}</span>
+            </span>
+            <span>
+              <span className="text-muted-foreground">Dimensions: </span>
+              <span className="font-medium text-foreground tabular-nums">
+                {job.dimensions
+                  ? `${job.dimensions.width} × ${job.dimensions.height} ${job.dimensions.unit}`
+                  : 'Not specified'}
+              </span>
+            </span>
+            <span>
+              <span className="text-muted-foreground">Quantity: </span>
+              <span className="font-medium text-foreground tabular-nums">{job.quantity}</span>
+            </span>
+            <span>
+              <span className="text-muted-foreground">Billable qty: </span>
+              <span className="font-medium text-foreground tabular-nums">{billableQuantity}</span>
+            </span>
           </div>
         </div>
 
-        <footer className="space-y-3 border-t bg-card p-4">
-          {error && (
-            <p
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {error}
-            </p>
+        {/* Scrollable Content Area */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-6">
+          {locked && existing ? (
+            <div className="grid items-start gap-6 lg:grid-cols-[1.85fr_1fr]">
+              <div className="space-y-5">
+                <div className="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning-background px-4 py-3 text-xs text-warning">
+                  <LockKeyhole className="size-4 shrink-0" />
+                  <span>Pricing is locked because an invoice has already been issued for this job.</span>
+                </div>
+
+                <section className="rounded-xl border bg-card p-5">
+                  <h3 className="mb-3 text-sm font-semibold">Base Product Pricing</h3>
+                  <div className="grid grid-cols-3 gap-4 text-sm">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Rate</p>
+                      <p className="mt-1 font-medium tabular-nums">{formatCurrency(existing.baseLine.rate)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Billable qty</p>
+                      <p className="mt-1 font-medium tabular-nums">{billableQuantity}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground">Base amount</p>
+                      <p className="mt-1 font-medium tabular-nums">{formatCurrency(existing.baseAmount)}</p>
+                    </div>
+                  </div>
+                </section>
+
+                {existing.finishingLines.length > 0 && (
+                  <section className="overflow-hidden rounded-xl border bg-card">
+                    <div className="border-b bg-muted/20 px-5 py-3">
+                      <h3 className="text-sm font-semibold">Finishing Charges</h3>
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead className="font-medium">Finishing</TableHead>
+                          <TableHead className="text-right font-medium">Rate</TableHead>
+                          <TableHead className="font-medium">Basis</TableHead>
+                          <TableHead className="text-right font-medium">Amount</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {existing.finishingLines.map((line) => (
+                          <TableRow key={line.id}>
+                            <TableCell className="font-medium">{line.label}</TableCell>
+                            <TableCell className="text-right tabular-nums">{formatCurrency(line.rate)}</TableCell>
+                            <TableCell className="text-muted-foreground">{PRICING_UNIT_LABELS[line.unit]}</TableCell>
+                            <TableCell className="text-right font-medium tabular-nums">{formatCurrency(line.amount)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </section>
+                )}
+
+                {existing.additionalCharges.length > 0 && (
+                  <section className="overflow-hidden rounded-xl border bg-card">
+                    <div className="border-b bg-muted/20 px-5 py-3">
+                      <h3 className="text-sm font-semibold">Additional Charges</h3>
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead className="font-medium">Description</TableHead>
+                          <TableHead className="text-right font-medium">Amount</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {existing.additionalCharges.map((charge) => (
+                          <TableRow key={charge.id}>
+                            <TableCell>{charge.description}</TableCell>
+                            <TableCell className="text-right font-medium tabular-nums">{formatCurrency(charge.amount)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </section>
+                )}
+
+                {(existing.discountAmount > 0 || existing.notes) && (
+                  <section className="rounded-xl border bg-card p-5 space-y-2">
+                    <h3 className="text-sm font-semibold">Discount &amp; Notes</h3>
+                    {existing.discountAmount > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Discount: <span className="font-medium text-foreground tabular-nums">{formatCurrency(existing.discountAmount)}</span>
+                      </p>
+                    )}
+                    {existing.notes && (
+                      <p className="text-xs text-muted-foreground">{existing.notes}</p>
+                    )}
+                  </section>
+                )}
+              </div>
+
+              <div className="lg:sticky lg:top-0">
+                {summary && (
+                  <PricingSummary
+                    baseAmount={summary.baseAmount}
+                    finishingAmount={summary.finishingAmount}
+                    extraAmount={summary.extraAmount}
+                    discountAmount={summary.discountAmount}
+                    finalAmount={summary.finalAmount}
+                  />
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid items-start gap-6 lg:grid-cols-[1.85fr_1fr]">
+              <div className="space-y-5">
+                {(error || preview.error) && (
+                  <div className="rounded-xl border border-error/30 bg-error-background px-4 py-3 text-xs text-error">
+                    {error || preview.error}
+                  </div>
+                )}
+
+                {/* Base Product Pricing */}
+                <section className="rounded-xl border bg-card p-5">
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold">Base Product Pricing</h3>
+                    <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={applyDefaultRates}>
+                      <RotateCcw className="size-3.5" />
+                      Use current rates
+                    </Button>
+                  </div>
+
+                  <div className="grid items-end gap-4 sm:grid-cols-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Base rate (₹)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={MAX_RATE}
+                        step="0.01"
+                        value={form.baseRate}
+                        onChange={(e) => updateField('baseRate', Number(e.target.value))}
+                        className="h-9 tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Billable quantity</Label>
+                      <div className="flex h-9 items-center rounded-md border bg-muted/30 px-3 text-sm tabular-nums">
+                        {billableQuantity}
+                      </div>
+                    </div>
+                    <div className="space-y-1.5 text-right">
+                      <Label className="text-xs text-muted-foreground">Base amount</Label>
+                      <div className="flex h-9 items-center justify-end text-sm font-medium tabular-nums">
+                        {result ? formatCurrency(result.baseAmount) : '—'}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Finishing Charges */}
+                {job.finishingOptions.length > 0 && (
+                  <section className="overflow-hidden rounded-xl border bg-card">
+                    <div className="border-b bg-muted/20 px-5 py-3">
+                      <h3 className="text-sm font-semibold">Finishing Charges</h3>
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead className="font-medium">Finishing</TableHead>
+                          <TableHead className="w-28 font-medium">Rate (₹)</TableHead>
+                          <TableHead className="w-40 font-medium">Basis</TableHead>
+                          <TableHead className="text-right font-medium">Amount</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {form.finishingRates.map((item) => {
+                          const option = job.finishingOptions.find((f) => f.id === item.finishingOptionId)
+                          const line = result?.finishingLines.find((l) => l.id === item.finishingOptionId)
+                          return (
+                            <TableRow key={item.finishingOptionId}>
+                              <TableCell className="font-medium">{option?.name ?? item.finishingOptionId}</TableCell>
+                              <TableCell>
+                                <Input
+                                  type="number"
+                                  min={0}
+                                  max={MAX_RATE}
+                                  step="0.01"
+                                  value={item.rate}
+                                  onChange={(e) => updateFinishing(item.finishingOptionId, 'rate', Number(e.target.value))}
+                                  className="h-8 tabular-nums"
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <Select
+                                  value={item.unit}
+                                  onValueChange={(value) => updateFinishing(item.finishingOptionId, 'unit', value as PricingUnit)}
+                                >
+                                  <SelectTrigger className="h-8 text-xs">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {Object.entries(PRICING_UNIT_LABELS).map(([key, label]) => (
+                                      <SelectItem key={key} value={key}>{label}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </TableCell>
+                              <TableCell className="text-right font-medium tabular-nums">
+                                {line ? formatCurrency(line.amount) : '—'}
+                              </TableCell>
+                            </TableRow>
+                          )
+                        })}
+                      </TableBody>
+                    </Table>
+                  </section>
+                )}
+
+                {/* Additional Charges */}
+                <section className="overflow-hidden rounded-xl border bg-card">
+                  <div className="flex items-center justify-between gap-2 border-b bg-muted/20 px-5 py-3">
+                    <h3 className="text-sm font-semibold">Additional Charges</h3>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 text-xs"
+                      disabled={form.additionalCharges.length >= MAX_ADDITIONAL_CHARGES}
+                      onClick={addCharge}
+                    >
+                      <Plus className="size-3.5" />
+                      Add charge
+                    </Button>
+                  </div>
+                  {form.additionalCharges.length > 0 ? (
+                    <div className="divide-y p-4 space-y-3">
+                      {form.additionalCharges.map((charge) => (
+                        <div key={charge.id} className="flex items-center gap-2 pt-3 first:pt-0">
+                          <Input
+                            placeholder="Charge description"
+                            value={charge.description}
+                            onChange={(e) =>
+                              updateField(
+                                'additionalCharges',
+                                form.additionalCharges.map((c) =>
+                                  c.id === charge.id ? { ...c, description: e.target.value } : c,
+                                ),
+                              )
+                            }
+                            className="h-8 flex-1 text-xs"
+                          />
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            value={charge.amount}
+                            onChange={(e) =>
+                              updateField(
+                                'additionalCharges',
+                                form.additionalCharges.map((c) =>
+                                  c.id === charge.id ? { ...c, amount: Number(e.target.value) } : c,
+                                ),
+                              )
+                            }
+                            className="h-8 w-28 text-xs tabular-nums"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground hover:text-destructive"
+                            onClick={() =>
+                              updateField(
+                                'additionalCharges',
+                                form.additionalCharges.filter((c) => c.id !== charge.id),
+                              )
+                            }
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="p-4 text-xs text-muted-foreground">No additional charges added.</p>
+                  )}
+                </section>
+
+                {/* Discount & Notes */}
+                <section className="rounded-xl border bg-card p-5">
+                  <h3 className="mb-3 text-sm font-semibold">Discount &amp; Notes</h3>
+                  <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Discount (₹)</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={form.discountAmount}
+                        onChange={(e) => updateField('discountAmount', Number(e.target.value))}
+                        className="h-9 tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs text-muted-foreground">Private pricing notes</Label>
+                      <Textarea
+                        rows={2}
+                        placeholder="Internal notes for this quotation..."
+                        value={form.notes ?? ''}
+                        onChange={(e) => updateField('notes', e.target.value)}
+                        className="text-xs"
+                      />
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Sticky Live Pricing Summary */}
+              <div className="lg:sticky lg:top-0">
+                {summary && (
+                  <PricingSummary
+                    baseAmount={summary.baseAmount}
+                    finishingAmount={summary.finishingAmount}
+                    extraAmount={summary.extraAmount}
+                    discountAmount={summary.discountAmount}
+                    finalAmount={summary.finalAmount}
+                  />
+                )}
+              </div>
+            </div>
           )}
+        </div>
 
-          <div className="flex justify-end gap-3">
-            <Button
-              variant="outline"
-              onClick={onClose}
-            >
-              {locked ? 'Close' : 'Cancel'}
+        {/* Sticky Action Footer */}
+        <footer className="flex shrink-0 items-center justify-end gap-2 border-t bg-card px-6 py-3">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Close
+          </Button>
+          {!locked && (
+            <Button type="button" onClick={handleSave} disabled={Boolean(preview.error)}>
+              <Save className="size-4" />
+              Save pricing
             </Button>
-
-            {!locked && (
-              <Button
-                disabled={!result}
-                onClick={handleSave}
-              >
-                <Save className="size-4" />
-                Save pricing
-              </Button>
-            )}
-          </div>
+          )}
         </footer>
       </SheetContent>
     </Sheet>
